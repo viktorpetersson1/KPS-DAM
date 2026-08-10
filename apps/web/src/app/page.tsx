@@ -1,21 +1,24 @@
 /**
- * Homepage — presentation-ready landing (Viktor, 2026-08-10):
- * real photography in the hero (UBS project shoot, served from /public/brand),
- * and the quick-link jumble replaced by four curated sub-sections:
+ * Homepage — presentation landing, round 2 (Viktor, 2026-08-10):
  *
- *   Projects        — project photography, filtered straight into the bank
- *   Templates       — PowerPoint, Word, letterheads (typographic navy cards)
- *   Brand Guidelines— the KPS + Mart guideline documents
- *   People          — staff, site-staff and event photography
+ *   1. Hero carousel — five rolling slides (kpsworld.com style): welcome +
+ *      search, then purpose / identity / heritage / values over real
+ *      project photography.
+ *   2. Quick actions — upload, new collection, logo pack, guidelines,
+ *      request-an-asset.
+ *   3. "What's new?" — Netflix-style rail of the latest uploads (live DB
+ *      query; on the real portal this feed runs ~1,800 uploads/year).
+ *   4. Curated rails: Projects / Templates / Brand Guidelines / People —
+ *      horizontal card rows, no dead whitespace on wide screens.
  *
- * Card links target /media filter URLs (label params — stable across
- * environments, no hard-coded ids). Photo cards use stills exported from the
- * real ingested assets; typographic cards use the navy ground with Albra-stack
- * serif titles, matching the dark cards on the live Bynder portal.
+ * Card links target /media label-filter URLs (stable across environments).
  */
 import Link from "next/link";
 
-import { Button } from "@/components/ui/Button";
+import { CardRow } from "@/components/home/CardRow";
+import { HeroCarousel } from "@/components/home/HeroCarousel";
+import { QuickActions } from "@/components/home/QuickActions";
+import { queryWhatsNew, type WhatsNewItem } from "@/lib/home/queries";
 import { cx } from "@/lib/design";
 
 interface SectionCard {
@@ -23,7 +26,6 @@ interface SectionCard {
   title: string;
   caption: string;
   href: string;
-  /** Photo cards carry a background image; typographic cards a navy ground. */
   image?: string;
   brand?: "kps" | "mart";
 }
@@ -60,7 +62,14 @@ const SECTIONS: HomeSection[] = [
         title: "On-site & progress",
         caption: "Site staff and progress shots",
         href: "/media?subtype=Site+Staff+Photography",
-        brand: "kps",
+        image: "/brand/hero-3.jpg",
+      },
+      {
+        key: "skyline",
+        title: "Hospitality & amenity",
+        caption: "Cafés, lounges and breakout",
+        href: "/media?subtype=Project+Photography",
+        image: "/brand/hero-2.jpg",
       },
     ],
   },
@@ -90,6 +99,13 @@ const SECTIONS: HomeSection[] = [
         href: "/media?subtype=Letterhead",
         brand: "mart",
       },
+      {
+        key: "screens",
+        title: "Screens & digital",
+        caption: "Office screens, banners",
+        href: "/media?subtype=Horizontal+Screen",
+        brand: "kps",
+      },
     ],
   },
   {
@@ -118,6 +134,13 @@ const SECTIONS: HomeSection[] = [
         href: "/media?subtype=Corporate+Logo",
         brand: "kps",
       },
+      {
+        key: "devices",
+        title: "Brand devices",
+        caption: "Frames and graphic elements",
+        href: "/media?subtype=Brand+Device",
+        brand: "mart",
+      },
     ],
   },
   {
@@ -137,55 +160,79 @@ const SECTIONS: HomeSection[] = [
         title: "Events",
         caption: "Company events & campaigns",
         href: "/media?subtype=Event+Photography",
-        brand: "mart",
+        image: "/brand/hero-5.jpg",
+      },
+      {
+        key: "site-staff",
+        title: "Site teams",
+        caption: "The people on our projects",
+        href: "/media?subtype=Site+Staff+Photography",
+        brand: "kps",
       },
     ],
   },
 ];
 
-export default function HomePage() {
+async function loadWhatsNew(): Promise<WhatsNewItem[]> {
+  try {
+    return await queryWhatsNew(12);
+  } catch {
+    return []; // DB down must never blank the homepage.
+  }
+}
+
+function formatDate(date: Date): string {
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+export default async function HomePage() {
+  const whatsNew = await loadWhatsNew();
+
   return (
     <main>
-      <section className="hero hero--photo">
-        <div className="container">
-          <h1 className="hero__title">Welcome to our brand portal</h1>
-          <p className="hero__subtitle">
-            Find, download and share KPS and Mart brand assets — photography,
-            guidelines, templates, videos and more.
-          </p>
-          <form action="/media" method="get" className="search-box hero__search" role="search">
-            <svg
-              className="search-box__icon"
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="none"
-              aria-hidden="true"
-            >
-              <circle cx="7" cy="7" r="5.25" stroke="currentColor" strokeWidth="1.5" />
-              <path
-                d="M11 11l3.5 3.5"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
-            <input
-              type="search"
-              name="q"
-              placeholder="Search assets"
-              aria-label="Search assets"
-              className="input search-box__input"
-              autoComplete="off"
-            />
-          </form>
-          {/* Inverse (white) variant: the token-navy primary would vanish on
-              the navy hero; below the fold primaries stay navy. */}
-          <Button href="/media" variant="inverse" size="lg">
-            Go to all assets
-          </Button>
-        </div>
-      </section>
+      <HeroCarousel />
+      <QuickActions />
+
+      {whatsNew.length > 0 && (
+        <section className="home-section" aria-labelledby="section-whats-new">
+          <div className="container">
+            <div className="home-section__head">
+              <div>
+                <h2 id="section-whats-new" className="section-title">
+                  What&rsquo;s new?
+                </h2>
+                <p className="home-section__blurb">
+                  The latest photography, documents and brand assets as they land.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="container container--row">
+            <CardRow>
+              {whatsNew.map((item) => (
+                <Link
+                  key={item.id}
+                  href={`/media?mediaId=${item.id}`}
+                  className="asset-tile"
+                >
+                  <span
+                    className="asset-tile__thumb"
+                    style={{
+                      backgroundImage: `url(/api/files/derivatives/${item.id}/thumb.webp)`,
+                    }}
+                  >
+                    {item.isFresh && <span className="asset-tile__new">NEW</span>}
+                  </span>
+                  <span className="asset-tile__title">{item.title}</span>
+                  <span className="asset-tile__meta">
+                    {item.subtype ?? item.assetType} · {formatDate(item.uploadedAt)}
+                  </span>
+                </Link>
+              ))}
+            </CardRow>
+          </div>
+        </section>
+      )}
 
       {SECTIONS.map((section) => (
         <section
@@ -202,9 +249,11 @@ export default function HomePage() {
                 <p className="home-section__blurb">{section.blurb}</p>
               </div>
             </div>
-            <div className="card-grid">
+          </div>
+          <div className="container container--row">
+            <CardRow>
               {section.cards.map((card) => (
-                <Link key={card.key} href={card.href} className="link-card">
+                <Link key={card.key} href={card.href} className="link-card link-card--row">
                   <span
                     className={cx(
                       "link-card__media",
@@ -212,9 +261,7 @@ export default function HomePage() {
                       !card.image && card.brand === "mart" && "link-card__media--mart",
                     )}
                     style={
-                      card.image
-                        ? { backgroundImage: `url(${card.image})` }
-                        : undefined
+                      card.image ? { backgroundImage: `url(${card.image})` } : undefined
                     }
                   >
                     <span className="link-card__title">{card.title}</span>
@@ -225,7 +272,7 @@ export default function HomePage() {
                   </span>
                 </Link>
               ))}
-            </div>
+            </CardRow>
           </div>
         </section>
       ))}

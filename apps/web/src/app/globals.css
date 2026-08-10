@@ -543,6 +543,336 @@ a {
 }
 
 /* ---------------------------------------------------------------------------
+ * Hero carousel — five rolling slides, kpsworld.com style
+ * ------------------------------------------------------------------------ */
+.hero-carousel {
+  position: relative;
+  height: clamp(460px, 58vh, 620px);
+  overflow: hidden;
+  background: var(--navy);
+}
+
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end; /* kpsworld.com: copy sits low in the frame */
+  color: var(--white);
+  background-size: cover;
+  background-position: center 40%;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  pointer-events: none;
+}
+
+/* kpsworld.com treatment: photographic, darkened for contrast — a neutral
+   scrim heavier at the copy side, not a navy colour wash */
+.hero-slide::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(12, 17, 27, 0.62) 0%, rgba(12, 17, 27, 0.28) 55%, rgba(12, 17, 27, 0.45) 100%),
+    linear-gradient(180deg, rgba(12, 17, 27, 0.25) 0%, rgba(12, 17, 27, 0.55) 100%);
+}
+
+.hero-slide--active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* kpsworld.com-style composition: copy left-aligned at a comfortable inset
+   from the container edge, capped line length, anchored low in the frame */
+.hero-slide__content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  text-align: left;
+  padding-left: clamp(8px, 3vw, 56px);
+  padding-bottom: clamp(56px, 9vh, 96px);
+}
+
+.hero-slide__content .hero__title {
+  margin-right: auto;
+  max-width: 660px;
+  font-size: clamp(40px, 4.6vw, 58px);
+  line-height: 1.08;
+}
+
+.hero-slide__content .hero__subtitle {
+  margin-left: 0;
+  margin-right: auto;
+  max-width: 460px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.hero-slide__content .hero__search {
+  margin: 0 auto 26px 0;
+}
+
+.hero-slide__kicker {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+/* kpsworld.com CTA: squared outline button, uppercase, letterspaced */
+.btn--hero {
+  display: inline-block;
+  padding: 15px 30px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 0;
+  background: transparent;
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn--hero:hover {
+  background: var(--white);
+  color: var(--navy);
+}
+
+.hero-carousel__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(24, 34, 54, 0.35);
+  color: var(--white);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.hero-carousel__arrow:hover {
+  background: rgba(24, 34, 54, 0.65);
+}
+
+.hero-carousel__arrow--prev {
+  left: 20px;
+}
+
+.hero-carousel__arrow--next {
+  right: 20px;
+}
+
+.hero-carousel__dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.hero-carousel__dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+  transition: background-color 0.15s ease, width 0.15s ease;
+}
+
+.hero-carousel__dot--active {
+  width: 22px;
+  background: var(--white);
+}
+
+/* ---------------------------------------------------------------------------
+ * Quick actions strip
+ * ------------------------------------------------------------------------ */
+.quick-actions {
+  border-bottom: 1px solid var(--border);
+  background: var(--white);
+}
+
+.quick-actions__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+
+.quick-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-decoration: none;
+  color: var(--navy);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.quick-action:hover {
+  border-color: var(--navy);
+  background: var(--ground-soft);
+}
+
+.quick-action__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--pill);
+  color: var(--navy);
+}
+
+.quick-action__label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.quick-action__caption {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------------------
+ * Netflix-style card rows
+ * ------------------------------------------------------------------------ */
+.container--row {
+  position: relative;
+}
+
+.card-row {
+  position: relative;
+}
+
+.card-row__rail {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-bottom: 6px;
+  /* soft fade at the right edge hints there's more to scroll */
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 56px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 56px), transparent 100%);
+}
+
+.card-row__rail::-webkit-scrollbar {
+  display: none;
+}
+
+.card-row__rail > * {
+  scroll-snap-align: start;
+}
+
+.card-row__arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--navy);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(33, 44, 64, 0.12);
+}
+
+.card-row__arrow:hover {
+  border-color: var(--navy);
+}
+
+.card-row__arrow--prev {
+  left: -16px;
+}
+
+.card-row__arrow--next {
+  right: -16px;
+}
+
+/* Row variant of the section cards: fixed width so rows overflow sideways */
+.link-card--row {
+  flex: 0 0 300px;
+}
+
+/* "What's new" asset tiles */
+.asset-tile {
+  flex: 0 0 218px;
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.asset-tile__thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 2;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background-color: var(--ground-soft);
+  background-size: cover;
+  background-position: center;
+  transition: border-color 0.15s ease;
+}
+
+.asset-tile:hover .asset-tile__thumb {
+  border-color: var(--navy);
+}
+
+.asset-tile__new {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: var(--white);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.asset-tile__title {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.asset-tile__meta {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------------------
  * Homepage quick links
  * ------------------------------------------------------------------------ */
 .quick-links {
