@@ -1,0 +1,12 @@
+node_modules/
+.sst/
+.next/
+.open-next/
+dist/
+export/
+*.local
+.env
+.env.*
+!.env.example
+COMMIT_MSG.txt
+.DS_Store

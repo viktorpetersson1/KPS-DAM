@@ -1,0 +1,32 @@
+{
+  "name": "@kps-dam/core",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Shared core for the KPS DAM: Drizzle schema (the app/worker/migration contract) and DB client factory.",
+  "type": "module",
+  "exports": {
+    ".": { "types": "./dist/db/index.d.ts", "default": "./dist/db/index.js" },
+    "./db": { "types": "./dist/db/index.d.ts", "default": "./dist/db/index.js" },
+    "./db/schema": { "types": "./dist/db/schema.d.ts", "default": "./dist/db/schema.js" }
+  },
+  "files": ["dist", "src"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.44.2",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.4",
+    "drizzle-kit": "^0.31.4",
+    "typescript": "^5.9.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

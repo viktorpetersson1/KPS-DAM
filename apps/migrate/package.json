@@ -1,0 +1,16 @@
+{
+  "name": "@kps-dam/migrate",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bynder Step-0 raw exporter + ETL (docs/PLAN.md Part 4). Zero runtime dependencies by design — must run standalone the day the API token arrives, no install step.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "bynder-export": "src/bynder-export.mjs"
+  },
+  "scripts": {
+    "export": "node src/bynder-export.mjs"
+  }
+}

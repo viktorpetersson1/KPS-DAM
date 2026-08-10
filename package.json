@@ -1,0 +1,16 @@
+{
+  "name": "kps-dam",
+  "private": true,
+  "version": "0.0.1",
+  "description": "KPS World Brand Portal — in-house DAM (Bynder replacement). See docs/PLAN.md",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "export:bynder": "node apps/migrate/src/bynder-export.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

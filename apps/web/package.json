@@ -1,0 +1,33 @@
+{
+  "name": "@kps-dam/web",
+  "version": "0.0.1",
+  "private": true,
+  "description": "KPS World Brand Portal — Next.js 15 app (App Router). Auth boundary in src/middleware.ts; deployed by sst.aws.Nextjs from the repo-root sst.config.ts.",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kps-dam/core": "*",
+    "drizzle-orm": "^0.44.2",
+    "next": "^15.2.4",
+    "next-auth": "^5.0.0-beta.29",
+    "nuqs": "^2.4.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "@types/react": "^19.0.8",
+    "@types/react-dom": "^19.0.3",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.5.1",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3"
+  }
+}
