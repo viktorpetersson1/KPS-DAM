@@ -364,6 +364,7 @@ a {
 }
 
 .site-header__inner {
+  position: relative; /* anchor for the absolutely-centred search */
   display: flex;
   align-items: center;
   gap: 20px;
@@ -379,6 +380,19 @@ a {
   color: var(--navy);
   text-decoration: none;
   flex-shrink: 0;
+}
+
+/* "kps | mart" dual-brand lockup */
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-lockup__divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border);
 }
 
 .site-header__wordmark {
@@ -515,16 +529,28 @@ a {
   background: var(--ground-soft);
 }
 
+/* True-center the search in the header bar: the flex slot between nav and
+   actions is asymmetric (logo+nav wider than the action buttons), which used
+   to push the box ~90px right of the page centreline. Absolute centring pins
+   it to the header's actual middle; width backs off on narrow viewports so it
+   never collides with nav or actions. Height matches the 42px round buttons. */
 .header-search {
-  flex: 1 1 260px;
-  display: flex;
-  justify-content: center;
-  min-width: 200px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(260px, 34vw, 480px);
 }
 
 .search-box {
   position: relative;
-  width: min(440px, 100%);
+  width: 100%;
+}
+
+.header-search .search-box__input {
+  height: 42px;
+  padding-top: 10px;
+  padding-bottom: 10px;
 }
 
 .search-box__icon {
@@ -844,10 +870,10 @@ a {
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
-  background: var(--pill);
+  background: rgba(33, 44, 64, 0.06); /* whisper of navy, lighter than the gray pill */
   color: var(--navy);
 }
 
@@ -1131,7 +1157,11 @@ a {
     gap: 12px;
   }
   .header-search {
-    order: 10; /* wrap the search onto its own row */
+    /* narrow viewports: back to in-flow, full-width on its own row */
+    position: static;
+    transform: none;
+    width: 100%;
+    order: 10;
     flex-basis: 100%;
   }
   .hero__title {

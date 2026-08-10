@@ -1,26 +1,35 @@
 /**
- * KPS logo — the OFFICIAL wordmark from the Bynder "KPS brandmark" collection
- * ("KPS logo horizontal.png", asset E2C44596-A781-4522-BC298031BFD5A60F),
- * cropped to the wordmark per Viktor's direction (2026-08-10): the header
- * shows just "kps", no diamond brand device.
+ * Dual-brand header lockup (Viktor, 2026-08-10): the portal serves both
+ * brands, so the brand slot reads "kps | mart" — official wordmarks with a
+ * thin divider.
  *
- * Files in /public/brand/:
- *   kps-wordmark-header.png — 2x-retina crop used here (height 112px → 28px)
- *   kps-wordmark.png        — full-resolution wordmark
- *   kps-logo-horizontal.png / kps-logo-vertical.png — full lockups (kept for
- *   share pages, favicons, print exports)
+ * Sources (both from Bynder originals):
+ *   kps  — cropped from "KPS logo horizontal.png" (KPS brandmark collection)
+ *   mart — "KPS_Mart_logo Final.jpg" converted to a transparent navy PNG
+ *          (inverted-luminance alpha), trimmed
+ * Full lockups and full-res wordmarks live in /public/brand/.
+ *
+ * Heights are balanced optically, not mathematically — "mart." is a chunky
+ * lowercase with a much larger x-height than the kps mark.
  *
  * Server-component safe (pure markup).
  */
-export function Logo({ height = 26 }: { height?: number }) {
+
+/* eslint-disable @next/next/no-img-element -- tiny static /public PNGs */
+export function Logo() {
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- static /public
-    // asset, exact pixels wanted; the optimizer adds nothing for a 5KB PNG.
-    <img
-      src="/brand/kps-wordmark-header.png"
-      alt="KPS"
-      height={height}
-      style={{ height, width: "auto", display: "block" }}
-    />
+    <span className="brand-lockup">
+      <img
+        src="/brand/kps-wordmark-header.png"
+        alt="KPS"
+        style={{ height: 25, width: "auto", display: "block" }}
+      />
+      <span className="brand-lockup__divider" aria-hidden="true" />
+      <img
+        src="/brand/mart-wordmark-header.png"
+        alt="Mart"
+        style={{ height: 19, width: "auto", display: "block" }}
+      />
+    </span>
   );
 }
