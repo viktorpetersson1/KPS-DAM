@@ -185,6 +185,23 @@ function formatDate(date: Date): string {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
+/** Short format label for the What's-new placeholder tiles. */
+const MIME_BADGES: Record<string, string> = {
+  "image/jpeg": "JPG",
+  "image/png": "PNG",
+  "image/webp": "WEBP",
+  "application/pdf": "PDF",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": "PPTX",
+  "video/mp4": "MP4",
+  "video/quicktime": "MOV",
+  "application/postscript": "AI",
+  "application/x-indesign": "INDD",
+};
+
+function formatBadge(mime: string, assetType: string): string {
+  return MIME_BADGES[mime] ?? assetType.toUpperCase().slice(0, 5);
+}
+
 export default async function HomePage() {
   const whatsNew = await loadWhatsNew();
 
@@ -210,17 +227,17 @@ export default async function HomePage() {
           <div className="container container--row">
             <CardRow>
               {whatsNew.map((item) => (
+                // Clean navy placeholder tiles (Viktor 2026-08-10) — real
+                // thumbnails return once live content replaces test data.
                 <Link
                   key={item.id}
                   href={`/media?mediaId=${item.id}`}
                   className="asset-tile"
                 >
-                  <span
-                    className="asset-tile__thumb"
-                    style={{
-                      backgroundImage: `url(/api/files/derivatives/${item.id}/thumb.webp)`,
-                    }}
-                  >
+                  <span className="asset-tile__thumb asset-tile__thumb--placeholder">
+                    <span className="asset-tile__format">
+                      {formatBadge(item.mime, item.assetType)}
+                    </span>
                     {item.isFresh && <span className="asset-tile__new">NEW</span>}
                   </span>
                   <span className="asset-tile__title">{item.title}</span>

@@ -11,10 +11,10 @@
 import Link from "next/link";
 
 import { auth, signOut } from "@/auth";
-import { Button } from "@/components/ui/Button";
 
 import { Logo } from "./Logo";
 import { NavLinks } from "./NavLinks";
+import { UserMenu } from "./UserMenu";
 
 export async function Header() {
   const session = await auth();
@@ -89,21 +89,15 @@ export async function Header() {
           </button>
 
           {user ? (
-            <div className="header-user">
-              <span className="header-user__name">
-                {user.name ?? user.email ?? "Signed in"}
-              </span>
-              <form
-                action={async () => {
-                  "use server";
-                  await signOut({ redirectTo: "/" });
-                }}
-              >
-                <button type="submit" className="header-user__signout">
-                  Sign out
-                </button>
-              </form>
-            </div>
+            <UserMenu
+              name={user.name ?? user.email ?? "Signed in"}
+              email={user.email ?? null}
+              role={user.role}
+              signOutAction={async () => {
+                "use server";
+                await signOut({ redirectTo: "/" });
+              }}
+            />
           ) : (
             // Middleware gates the portal, so this only shows on public pages.
             <Link href="/api/auth/signin" className="nav-link">
@@ -111,7 +105,29 @@ export async function Header() {
             </Link>
           )}
 
-          <Button href="/upload">Upload media</Button>
+          {/* Round upload CTA (Viktor 2026-08-10): icon-only, navy circle */}
+          <Link
+            href="/upload"
+            className="header-fab"
+            aria-label="Upload media"
+            title="Upload media"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M12 16V5m0 0 4.5 4.5M12 5 7.5 9.5"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M4.5 15.5v2.75c0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25V15.5"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </svg>
+          </Link>
         </div>
       </div>
     </header>

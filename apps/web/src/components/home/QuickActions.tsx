@@ -51,11 +51,10 @@ const ACTIONS: Action[] = [
     label: "Logo pack",
     caption: "Official KPS & Mart marks",
     href: "/media?subtype=Corporate+Logo",
+    // The real KPS brandmark (cropped from the official horizontal lockup).
     icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="4" y="4" width="16" height="16" {...stroke} />
-        <path d="M12 6.5 17.5 12 12 17.5 6.5 12Z" {...stroke} />
-      </svg>
+      // eslint-disable-next-line @next/next/no-img-element -- 3KB static PNG
+      <img src="/brand/kps-brandmark.png" alt="" width={22} height={23} />
     ),
   },
   {

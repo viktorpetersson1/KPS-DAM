@@ -414,6 +414,107 @@ a {
   background: var(--pill);
 }
 
+/* Round navy header buttons (upload CTA + user menu) */
+.header-fab {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 999px;
+  background: var(--navy);
+  color: var(--white);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.header-fab:hover {
+  background: #2e3d5c;
+}
+
+.header-fab:active {
+  transform: scale(0.96);
+}
+
+.user-menu {
+  position: relative;
+}
+
+.user-menu__initials {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.user-menu__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 40;
+  min-width: 230px;
+  padding: 6px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 10px 32px rgba(33, 44, 64, 0.16);
+}
+
+.user-menu__info {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px 8px;
+}
+
+.user-menu__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.user-menu__email {
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-menu__role {
+  margin-top: 4px;
+  justify-self: start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--pill);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--navy);
+}
+
+.user-menu__divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+}
+
+.user-menu__item {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  text-align: left;
+  font-size: 14px;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.user-menu__item:hover {
+  background: var(--ground-soft);
+}
+
 .header-search {
   flex: 1 1 260px;
   display: flex;
@@ -545,9 +646,11 @@ a {
 /* ---------------------------------------------------------------------------
  * Hero carousel — five rolling slides, kpsworld.com style
  * ------------------------------------------------------------------------ */
+/* Banner + quick actions together fill the first viewport (Viktor):
+   100vh minus header (~64px) and the quick-actions strip (~88px). */
 .hero-carousel {
   position: relative;
-  height: clamp(460px, 58vh, 620px);
+  height: clamp(520px, calc(100vh - 152px), 860px);
   overflow: hidden;
   background: var(--navy);
 }
@@ -641,33 +744,41 @@ a {
   color: var(--navy);
 }
 
-.hero-carousel__arrow {
+/* Controls cluster bottom-right: chevrons + "n / 5" counter */
+.hero-carousel__controls {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 2;
-  width: 44px;
-  height: 44px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  right: clamp(20px, 4vw, 56px);
+  bottom: 22px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-carousel__arrow {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 999px;
-  background: rgba(24, 34, 54, 0.35);
+  background: transparent;
   color: var(--white);
-  font-size: 26px;
-  line-height: 1;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .hero-carousel__arrow:hover {
-  background: rgba(24, 34, 54, 0.65);
+  background: var(--white);
+  color: var(--navy);
 }
 
-.hero-carousel__arrow--prev {
-  left: 20px;
-}
-
-.hero-carousel__arrow--next {
-  right: 20px;
+.hero-carousel__count {
+  min-width: 44px;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .hero-carousel__dots {
@@ -701,7 +812,6 @@ a {
  * Quick actions strip
  * ------------------------------------------------------------------------ */
 .quick-actions {
-  border-bottom: 1px solid var(--border);
   background: var(--white);
 }
 
@@ -840,6 +950,27 @@ a {
 
 .asset-tile:hover .asset-tile__thumb {
   border-color: var(--navy);
+}
+
+/* Clean navy placeholder tiles for What's new (real thumbs return with live
+   content): flat navy ground, centered format label, thin brand underline */
+.asset-tile__thumb--placeholder {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(150deg, #26334b 0%, #212c40 100%);
+  border-color: transparent;
+}
+
+.asset-tile__format {
+  font-family: var(--serif);
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.asset-tile__thumb--placeholder .asset-tile__new {
+  background: var(--white);
+  color: var(--navy);
 }
 
 .asset-tile__new {

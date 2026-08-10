@@ -172,22 +172,45 @@ export function HeroCarousel() {
         </div>
       ))}
 
-      <button
-        type="button"
-        className="hero-carousel__arrow hero-carousel__arrow--prev"
-        aria-label="Previous slide"
-        onClick={() => go(active - 1)}
-      >
-        ‹
-      </button>
-      <button
-        type="button"
-        className="hero-carousel__arrow hero-carousel__arrow--next"
-        aria-label="Next slide"
-        onClick={() => go(active + 1)}
-      >
-        ›
-      </button>
+      {/* Controls cluster, bottom-right (kpsworld.com style): clean SVG
+          chevrons + slide counter, out of the copy's way. */}
+      <div className="hero-carousel__controls">
+        <button
+          type="button"
+          className="hero-carousel__arrow"
+          aria-label="Previous slide"
+          onClick={() => go(active - 1)}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M10 3 5 8l5 5"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+        <span className="hero-carousel__count" aria-hidden="true">
+          {active + 1} / {SLIDES.length}
+        </span>
+        <button
+          type="button"
+          className="hero-carousel__arrow"
+          aria-label="Next slide"
+          onClick={() => go(active + 1)}
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="m6 3 5 5-5 5"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
 
       <div className="hero-carousel__dots" role="tablist" aria-label="Slides">
         {SLIDES.map((slide, index) => (
