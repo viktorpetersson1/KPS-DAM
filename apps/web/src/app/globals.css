@@ -534,11 +534,70 @@ a {
   border-color: transparent;
 }
 
+/* Photo hero: real project photography under a navy wash so the white Albra
+   title keeps contrast (image exported from the ingested UBS shoot). */
+.hero--photo {
+  background:
+    linear-gradient(160deg, rgba(24, 34, 54, 0.82) 0%, rgba(33, 44, 64, 0.66) 55%, rgba(24, 34, 54, 0.8) 100%),
+    url("/brand/hero.jpg") center 40% / cover no-repeat;
+}
+
 /* ---------------------------------------------------------------------------
  * Homepage quick links
  * ------------------------------------------------------------------------ */
 .quick-links {
   padding: 56px 0 72px;
+}
+
+/* Curated homepage sub-sections (Projects / Templates / Guidelines / People) */
+.home-section {
+  padding: 44px 0 8px;
+}
+
+.home-section:first-of-type {
+  padding-top: 56px;
+}
+
+.home-section:last-of-type {
+  padding-bottom: 72px;
+}
+
+.home-section .section-title {
+  margin-bottom: 6px;
+  font-size: 28px;
+}
+
+.home-section__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.home-section__blurb {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Photo cards: real imagery + bottom scrim so the serif title stays legible */
+.link-card__media--photo {
+  background-size: cover;
+  background-position: center;
+  position: relative;
+}
+
+.link-card__media--photo .link-card__title {
+  position: relative;
+  z-index: 1;
+}
+
+.link-card__media--photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(33, 44, 64, 0) 35%, rgba(24, 34, 54, 0.72) 100%);
 }
 
 .section-title {

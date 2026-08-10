@@ -10,7 +10,7 @@ export default function ShareNotFound() {
   return (
     <main className="pub-dead">
       <span className="pub-header__brand" aria-hidden="true">
-        <Logo withWordmark={false} />
+        <Logo />
       </span>
       <h1 className="pub-dead__title">This link is no longer available</h1>
       <p className="pub-dead__text">

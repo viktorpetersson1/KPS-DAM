@@ -1,40 +1,26 @@
 /**
- * KPS diamond logo — inline SVG recreation of the Bynder-portal mark:
- * a thin-stroke diamond inside a square outline, with the lowercase "kps"
- * wordmark alongside. Navy on white (inherits currentColor so it can sit on
- * navy grounds too). The licensed vector artwork replaces this at cutover;
- * keep the outer markup stable so only this file changes.
+ * KPS logo — the OFFICIAL wordmark from the Bynder "KPS brandmark" collection
+ * ("KPS logo horizontal.png", asset E2C44596-A781-4522-BC298031BFD5A60F),
+ * cropped to the wordmark per Viktor's direction (2026-08-10): the header
+ * shows just "kps", no diamond brand device.
+ *
+ * Files in /public/brand/:
+ *   kps-wordmark-header.png — 2x-retina crop used here (height 112px → 28px)
+ *   kps-wordmark.png        — full-resolution wordmark
+ *   kps-logo-horizontal.png / kps-logo-vertical.png — full lockups (kept for
+ *   share pages, favicons, print exports)
  *
  * Server-component safe (pure markup).
  */
-export function Logo({ withWordmark = true }: { withWordmark?: boolean }) {
+export function Logo({ height = 26 }: { height?: number }) {
   return (
-    <>
-      <svg
-        width="34"
-        height="34"
-        viewBox="0 0 40 40"
-        fill="none"
-        aria-hidden="true"
-        focusable="false"
-      >
-        {/* square outline */}
-        <rect
-          x="2.75"
-          y="2.75"
-          width="34.5"
-          height="34.5"
-          stroke="currentColor"
-          strokeWidth="1.5"
-        />
-        {/* diamond inscribed in the square */}
-        <path
-          d="M20 6.5 L33.5 20 L20 33.5 L6.5 20 Z"
-          stroke="currentColor"
-          strokeWidth="1.5"
-        />
-      </svg>
-      {withWordmark && <span className="site-header__wordmark">kps</span>}
-    </>
+    // eslint-disable-next-line @next/next/no-img-element -- static /public
+    // asset, exact pixels wanted; the optimizer adds nothing for a 5KB PNG.
+    <img
+      src="/brand/kps-wordmark-header.png"
+      alt="KPS"
+      height={height}
+      style={{ height, width: "auto", display: "block" }}
+    />
   );
 }
