@@ -20,12 +20,30 @@ docs/design-reference/ — extracted design tokens + screenshots of the live Byn
 ## Status (2026-08-10)
 
 - [x] Audit of live portal complete (see PLAN.md Part 1)
-- [x] Design tokens extracted (`docs/design-reference/design-tokens.md`)
-- [x] Drizzle schema drafted (`packages/core/src/db/schema.ts`)
-- [x] Step-0 exporter ready (`apps/migrate/src/bynder-export.mjs`) — **blocked on admin API token**
-- [ ] Phase 0: run raw export (metadata first, originals second) — DO THIS THE DAY THE TOKEN ARRIVES
-- [ ] Phase 0: AWS account + `npx sst deploy` bootstrap
-- [ ] Phase 1–3: MVP → parity → cutover (PLAN.md Part 5)
+- [x] Design tokens extracted; official KPS wordmark in `apps/web/public/brand/`
+- [x] **Local MVP RUNNING** — sign-in, faceted asset bank, search, lightbox,
+      collections + public `/c/{token}` share links, upload, curated homepage
+      (Projects / Templates / Brand Guidelines / People)
+- [x] 49 test assets ingested (9 real from Bynder w/ faithful metadata, 40 synthetic)
+- [ ] ⚠ No Bynder API on KPS plan (PLAN.md Part 4 revision) — migration = website
+      bulk export later; `apps/migrate` exporter kept in case support enables API
+- [ ] AWS phase (deferred until local build proven): account, `npx sst deploy`,
+      worker Docker image validation (no local Docker — engine broken)
+- [ ] Phase 2 parity leftovers: grid batch add-to-collection, dropzone page, news CMS
+
+## Run it locally (demo)
+
+```bash
+npm run db:up
+```
+
+```bash
+npm run dev
+```
+
+Then open http://localhost:3000 (or use the `kps-dam-web` launch entry, port 3007).
+Sign in with any email + role `admin` (dev auth). DB = PGlite (no Docker needed),
+data in `./data/pgdata`; if connections start failing, restart `npm run db:up`.
 
 ## Human dependencies (blocking)
 
