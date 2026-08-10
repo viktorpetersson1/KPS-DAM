@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "kps-dam-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "-w", "@kps-dam/web"],
+      "port": 3000
+    },
+    {
+      "name": "web-3010",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["next", "dev", "--turbopack", "apps/web", "-p", "3010"],
+      "port": 3010
+    }
+  ]
+}

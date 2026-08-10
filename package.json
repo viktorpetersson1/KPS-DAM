@@ -8,9 +8,23 @@
     "apps/*"
   ],
   "scripts": {
-    "export:bynder": "node apps/migrate/src/bynder-export.mjs"
+    "export:bynder": "node apps/migrate/src/bynder-export.mjs",
+    "db:up": "node scripts/pg-server.mjs",
+    "db:up:docker": "docker compose up -d db",
+    "db:migrate": "node scripts/with-env.mjs npm run db:migrate -w @kps-dam/core",
+    "seed": "node scripts/seed.mjs",
+    "make-test-assets": "node scripts/make-test-assets.mjs",
+    "ingest": "node scripts/ingest.mjs",
+    "dev": "npm run dev -w @kps-dam/web"
+  },
+  "devDependencies": {
+    "sharp": "^0.34.0"
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.5.4",
+    "@electric-sql/pglite-socket": "^0.2.7"
   }
 }

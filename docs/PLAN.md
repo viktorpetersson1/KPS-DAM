@@ -94,6 +94,15 @@ Not advisable as primary: 385 client-facing links gated by office uplink/power/o
 
 ## Part 4 — Migration plan (Bynder → new portal)
 
+> **⚠ REVISED 2026-08-10 (Viktor):** KPS's Bynder plan has **no API access** — the only export
+> path is bulk download through the website UI. Strategy changed to: **build the platform
+> locally first with test assets**; once proven, do the full export via the website
+> (select-all → batch download originals + "Export to CSV" for metadata, done in slices per
+> Asset Type/Year facet to keep batches manageable; collections + share-link inventory captured
+> by an authenticated crawl). The API exporter in `apps/migrate/` is kept in case API access
+> can be enabled at migration time (worth one Bynder-support ask before the manual slog — but
+> do not count on it). AWS deployment also deferred until the local build is proven.
+
 Bynder API v4 with permanent admin token. Rate limit 4,500 req/5min (~15 rps) → ~25k requests ≈ hours; the 0.3–1TB originals download is the long pole (run exporter in me-central-1, stream multipart to S3).
 
 **Step 0 — run THIS WEEK regardless of build (insurance against contract/API surprises):**

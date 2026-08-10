@@ -35,6 +35,13 @@ import { auth } from "@/auth";
 const PUBLIC_PATTERNS: RegExp[] = [
   /^\/c\/[^/]+/, //          /c/:token — public collection shares
   /^\/f\/[^/]+/, //          /f/:publicId(/:variant) — permanent public file links
+  // Derivative renditions (thumbs/previews) are servable without a session —
+  // "link-to-file"/embed parity. The route handler
+  // (app/api/files/[...key]/route.ts) is authoritative: originals/* under the
+  // same route STILL require a session there, so this exemption exposes
+  // derivatives only. Share pages use /api/public/c/{token}/* instead (token
+  // re-validated per request → revocation cuts those off immediately).
+  /^\/api\/files\/derivatives\//,
   /^\/share-files(?:\/|$)/, // public upload dropzone
   /^\/api\/public(?:\/|$)/, // anonymous API (share pages, dropzone presign)
   /^\/api\/auth(?:\/|$)/, //  Auth.js sign-in/callback/session endpoints

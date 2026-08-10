@@ -4,6 +4,9 @@ node_modules/
 .open-next/
 dist/
 export/
+data/
+test-assets/
+test-assets-real/
 *.local
 .env
 .env.*

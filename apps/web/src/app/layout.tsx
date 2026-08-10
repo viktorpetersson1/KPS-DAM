@@ -1,25 +1,20 @@
 /**
- * Root layout — scaffold placeholder so `next build` has an entry point.
+ * Root layout — design-system shell (Task A4).
  *
- * Styling is deliberately inline for now: the real shell (Tailwind config
- * seeded from docs/design-reference/design-tokens.md, licensed Albra +
- * Sofia Pro webfonts, header/nav parity with the live Bynder portal) lands in
- * Phase 1. Do not grow this file — grow the design system instead.
+ * globals.css carries the token layer (docs/design-reference/design-tokens.md)
+ * and the component classes; the Header is the persistent portal chrome.
+ * Styling decision: hand-rolled CSS custom properties (no Tailwind wiring —
+ * see the note at the top of globals.css).
  */
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-/**
- * Brand navy from docs/design-reference/design-tokens.md (`navy`).
- * Deliberately NOT exported: Next.js build-time type validation rejects
- * unknown named exports from layout/page modules. The Phase 1 design system
- * (Tailwind theme in packages/core or a tokens module) becomes the single
- * source of truth; until then the literal is repeated per file.
- */
-const NAVY = "#212C40";
+import { Header } from "@/components/shell/Header";
+
+import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "KPS World — Brand Portal",
+  title: "KPS World Brand Portal",
   description:
     "KPS + Mart digital asset management — in-house rebuild of brand.kpsworld.com (see docs/PLAN.md).",
 };
@@ -27,17 +22,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body
-        style={{
-          margin: 0,
-          backgroundColor: "#FFFFFF", // white page ground (design token `white`)
-          color: NAVY,
-          // Sofia Pro is the licensed UI sans (README dependency #7); system
-          // fallbacks carry the scaffold until the webfont license is confirmed.
-          fontFamily:
-            "'Sofia Pro', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif",
-        }}
-      >
+      <body>
+        <Header />
         {children}
       </body>
     </html>

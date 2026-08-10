@@ -50,14 +50,23 @@ export function createDb(options: CreateDbOptions = {}) {
     );
   }
 
+  // DB_POOL_MAX=1 is the local-dev contract: the PGlite socket server
+  // (scripts/pg-server.mjs) serves ONE client connection at a time, so the
+  // pool must serialize queries over a single connection and release it
+  // quickly when idle (so the seed/ingest scripts get their turn). Unset in
+  // deployed environments → normal pooling against RDS.
+  const envMax = Number(process.env.DB_POOL_MAX);
+  const singleConnection = envMax === 1;
+
   const pool = new pg.Pool({
     connectionString,
-    max: options.max ?? 5,
+    max: options.max ?? (Number.isFinite(envMax) && envMax > 0 ? envMax : 5),
     ssl: options.ssl,
     // Fail fast rather than queueing forever behind an exhausted pool.
     connectionTimeoutMillis: 10_000,
-    // Let warm-but-idle Lambda containers release connections back to RDS.
-    idleTimeoutMillis: 30_000,
+    // Let warm-but-idle Lambda containers release connections back to RDS;
+    // in single-connection (PGlite) mode release almost immediately.
+    idleTimeoutMillis: singleConnection ? 300 : 30_000,
   });
 
   return drizzle(pool, { schema });

@@ -1,0 +1,417 @@
+/**
+ * Zone B2 styles — collections, public shares (/c/[token]), upload.
+ * Builds on the token layer + component classes in app/globals.css
+ * (.card, .card-grid, .link-card, .btn, .input, .select, .badge …).
+ * All classes here are prefixed col- / pub- / up- to stay collision-free
+ * with other zones' CSS.
+ */
+
+/* ---------------------------------------------------------------------------
+ * /collections — sidebar + grid layout
+ * ------------------------------------------------------------------------ */
+.col-layout {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 36px;
+  align-items: start;
+  padding-block: 28px 72px;
+}
+
+.col-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: sticky;
+  top: calc(var(--header-height) + 20px);
+}
+
+.col-sidebar__title {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--navy);
+}
+
+.col-sidebar__link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  text-decoration: none;
+  color: var(--text);
+  font-size: 14px;
+  transition: background-color 0.15s ease;
+}
+.col-sidebar__link:hover {
+  background: var(--ground-soft);
+}
+.col-sidebar__link--active {
+  background: var(--pill);
+}
+
+.col-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.col-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 400;
+  color: var(--navy);
+}
+.col-title--page {
+  font-size: 24px;
+}
+
+.col-meta {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.col-breadcrumb {
+  margin: 24px 0 10px;
+  font-size: 13px;
+}
+.col-breadcrumb a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.col-breadcrumb a:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.col-empty {
+  padding: 56px 24px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+
+/* Collection cards — extend the global .link-card with a cover image layer. */
+.col-card__media {
+  position: relative;
+}
+.col-card__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.col-card__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(20, 28, 44, 0) 40%, rgba(20, 28, 44, 0.6));
+}
+.col-card__title {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------------------------------------------------------------------------
+ * Asset thumb grid (collection detail + public share page)
+ * ------------------------------------------------------------------------ */
+.col-asset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 20px 18px;
+}
+
+.col-thumb {
+  margin: 0;
+}
+
+.col-thumb__media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: var(--ground-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.col-thumb__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.col-thumb__placeholder {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(150deg, #eef1f4 0%, #dde2e9 100%);
+}
+.col-thumb__format {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+}
+
+.col-thumb__caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 2px 0;
+  font-size: 13px;
+}
+.col-thumb__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.col-thumb__remove {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  line-height: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.col-thumb__remove:hover {
+  background: var(--ground-soft);
+  color: var(--navy);
+}
+
+.col-download {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.col-download:hover {
+  color: var(--navy);
+}
+
+/* ---------------------------------------------------------------------------
+ * Publish-online panel (collection detail)
+ * ------------------------------------------------------------------------ */
+.col-publish {
+  margin: 4px 0 28px;
+}
+
+.col-publish__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.col-publish__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.col-publish__url {
+  flex: 1 1 340px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.col-publish__url .input {
+  font-size: 13px;
+}
+
+/* ---------------------------------------------------------------------------
+ * Dialog form (New Collection)
+ * ------------------------------------------------------------------------ */
+.col-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.col-form__label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--navy);
+}
+.col-form__error {
+  margin: 0;
+  font-size: 13px;
+  color: #8f2f2f;
+}
+.col-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+/* ---------------------------------------------------------------------------
+ * Public share page (/c/[token]) — client-facing, portal chrome hidden
+ * ------------------------------------------------------------------------ */
+.pub-header {
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+}
+.pub-header__inner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: var(--header-height);
+  padding-block: 10px;
+}
+.pub-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--navy);
+  flex-shrink: 0;
+}
+.pub-header__divider {
+  width: 1px;
+  height: 28px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+.pub-header__title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--navy);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pub-main {
+  padding-block: 28px 64px;
+}
+.pub-meta {
+  margin: 0 0 22px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pub-footer {
+  border-top: 1px solid var(--border);
+  padding: 20px 24px 40px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Dead-token page */
+.pub-dead {
+  padding: 96px 24px;
+  text-align: center;
+  color: var(--navy);
+}
+.pub-dead__title {
+  margin: 24px 0 10px;
+  font-family: var(--serif);
+  font-size: 32px;
+  font-weight: 400;
+}
+.pub-dead__text {
+  margin: 0 auto;
+  max-width: 460px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------------------
+ * Upload page
+ * ------------------------------------------------------------------------ */
+.up-page {
+  padding-block: 28px 72px;
+  max-width: 640px;
+}
+
+.up-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.up-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.up-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--navy);
+}
+.up-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.up-file {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 20px 16px;
+  background: var(--ground-soft);
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+}
+.up-file:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.up-error {
+  margin: 0;
+  font-size: 13px;
+  color: #8f2f2f;
+}
+.up-success {
+  margin: 0;
+  font-size: 13px;
+  color: var(--navy);
+}
+
+.up-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ---------------------------------------------------------------------------
+ * Small screens
+ * ------------------------------------------------------------------------ */
+@media (max-width: 820px) {
+  .col-layout {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .col-sidebar {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .col-sidebar__title {
+    flex-basis: 100%;
+  }
+}

@@ -7,7 +7,9 @@
   "exports": {
     ".": { "types": "./dist/db/index.d.ts", "default": "./dist/db/index.js" },
     "./db": { "types": "./dist/db/index.d.ts", "default": "./dist/db/index.js" },
-    "./db/schema": { "types": "./dist/db/schema.d.ts", "default": "./dist/db/schema.js" }
+    "./db/schema": { "types": "./dist/db/schema.d.ts", "default": "./dist/db/schema.js" },
+    "./storage": { "types": "./dist/storage/index.d.ts", "default": "./dist/storage/index.js" },
+    "./config": { "types": "./dist/config.d.ts", "default": "./dist/config.js" }
   },
   "files": ["dist", "src"],
   "scripts": {

@@ -1,0 +1,627 @@
+/*
+ * Asset-bank styles (Task B1) — CSS module scoped to components/assets.
+ * Consumes the token custom properties declared in app/globals.css
+ * (--navy, --border, --pill, --serif, --sans, --radius, …); no new global
+ * classes, so the shell zone's "one approach" stylesheet stays untouched.
+ */
+
+/* ---------------------------------------------------------------------------
+ * Filter bar (light gray divider row under the header — design-tokens.md)
+ * ------------------------------------------------------------------------ */
+.filterSection {
+  border-bottom: 1px solid var(--border);
+  background: var(--white);
+}
+
+.filterBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 0;
+}
+
+.facet {
+  position: relative;
+}
+
+.facetBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  background: transparent;
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--navy);
+  padding: 8px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.facetBtn:hover {
+  background: var(--ground-soft);
+}
+.facetBtnActive {
+  background: var(--pill);
+}
+
+.facetChevron {
+  color: var(--muted);
+}
+
+.panelPop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  min-width: 280px;
+  max-width: 380px;
+  max-height: 340px;
+  overflow-y: auto;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 16px 40px rgba(33, 44, 64, 0.16);
+  padding: 6px;
+}
+
+.optionRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text);
+}
+.optionRow:hover {
+  background: var(--ground-soft);
+}
+.optionRow input {
+  accent-color: var(--navy);
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.optionLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.optionGroup {
+  padding: 10px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.emptyOptions {
+  padding: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Active-filter chips */
+.chipsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 12px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--pill);
+  color: var(--navy);
+  border-radius: 999px;
+  padding: 4px 6px 4px 12px;
+  font-size: 13px;
+}
+
+.chipX {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--muted);
+  padding: 3px;
+  line-height: 0;
+  border-radius: 50%;
+}
+.chipX:hover {
+  color: var(--text);
+  background: rgba(33, 44, 64, 0.08);
+}
+
+.clearAll {
+  border: none;
+  background: none;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+.clearAll:hover {
+  color: var(--text);
+}
+
+/* ---------------------------------------------------------------------------
+ * Toolbar — "{n} Assets" · sort · view switch
+ * ------------------------------------------------------------------------ */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 0 14px;
+  flex-wrap: wrap;
+}
+
+.toolbarCount {
+  font-family: var(--sans);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.toolbarControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Overrides the Select primitive's 100% width for inline toolbar use. */
+.sortSelect {
+  width: auto;
+}
+.sortSelect > select {
+  font-size: 13px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+.iconToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.iconToggle:hover {
+  background: var(--ground-soft);
+  color: var(--text);
+}
+.iconToggleActive {
+  background: var(--pill);
+  color: var(--navy);
+  border-color: var(--pill);
+}
+
+/* ---------------------------------------------------------------------------
+ * Grid view — thumb cards (aspect ~3:2, format badge, filename caption)
+ * ------------------------------------------------------------------------ */
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px;
+}
+
+.cardLink {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.thumbWrap {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--ground-soft);
+  transition: border-color 0.15s ease;
+}
+.cardLink:hover .thumbWrap {
+  border-color: var(--navy);
+}
+
+.thumbImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbFallback {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
+.formatBadge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.caption {
+  display: block;
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------------------------------------------------------------------------
+ * List view — table rows
+ * ------------------------------------------------------------------------ */
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th {
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.table tbody tr:hover {
+  background: var(--ground-soft);
+}
+
+.listThumbCell {
+  width: 76px;
+}
+
+.listThumb {
+  display: block;
+  width: 64px;
+  height: 43px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--ground-soft);
+}
+
+.rowLink {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 500;
+}
+.rowLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tdMuted {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------------
+ * Pagination + notices
+ * ------------------------------------------------------------------------ */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 28px 0 48px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.notice {
+  margin: 48px auto;
+  max-width: 560px;
+  text-align: center;
+  padding: 40px 32px;
+}
+
+.noticeTitle {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 400;
+  margin: 0 0 10px;
+  color: var(--navy);
+}
+
+.noticeBody {
+  color: var(--muted);
+  margin: 0;
+  font-size: 14px;
+}
+
+/* ---------------------------------------------------------------------------
+ * Lightbox — full-screen dark navy overlay + white info panel
+ * ------------------------------------------------------------------------ */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  background: rgba(24, 31, 47, 0.97);
+}
+
+.stage {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 72px;
+  min-width: 0;
+}
+
+.stageMedia {
+  max-width: 100%;
+  max-height: calc(100vh - 112px);
+  object-fit: contain;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.4);
+  border-radius: 2px;
+}
+
+.stagePlaceholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 14px;
+}
+
+.stageAudio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: min(560px, 100%);
+}
+.stageAudio audio {
+  width: 100%;
+}
+.stageAudio img {
+  max-width: 100%;
+}
+
+.lbClose,
+.lbArrow {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--white);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  text-decoration: none;
+}
+.lbClose:hover,
+.lbArrow:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.lbClose {
+  top: 16px;
+  left: 16px;
+}
+
+.lbArrowPrev {
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.lbArrowNext {
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.panel {
+  width: 400px;
+  flex-shrink: 0;
+  background: var(--white);
+  overflow-y: auto;
+  padding: 24px 24px 40px;
+}
+
+.lbTitle {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 400;
+  margin: 0 0 4px;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+
+.lbFilename {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.sectionHead {
+  margin: 22px 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.metaList {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 6px 12px;
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+.metaList dt {
+  color: var(--muted);
+}
+.metaList dd {
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.desc {
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 6px 0 0;
+}
+
+.tagRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* "Available files" rows */
+.fileList {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fileRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.fileRow:first-child {
+  border-top: none;
+}
+
+.fileInfo {
+  min-width: 0;
+}
+
+.fileName {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.fileMeta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Compact override for the global .btn inside file rows / dialogs. */
+.fileBtn {
+  padding: 6px 12px;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * Download-reason dialog form
+ * ------------------------------------------------------------------------ */
+.reasonForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reasonLabel {
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reasonTextarea {
+  resize: vertical;
+  min-height: 84px;
+  font-family: var(--sans);
+}
+
+.formError {
+  color: #b3261e;
+  font-size: 13px;
+  margin: 0;
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* ---------------------------------------------------------------------------
+ * Small screens
+ * ------------------------------------------------------------------------ */
+@media (max-width: 900px) {
+  .lightbox {
+    flex-direction: column;
+  }
+  .stage {
+    padding: 56px 16px 16px;
+  }
+  .stageMedia {
+    max-height: 42vh;
+  }
+  .panel {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+  }
+  .panelPop {
+    min-width: 240px;
+  }
+}
