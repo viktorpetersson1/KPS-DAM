@@ -382,16 +382,18 @@ a {
   flex-shrink: 0;
 }
 
-/* "kps | mart" dual-brand lockup */
+/* "kps | mart" dual-brand lockup — flex-start + measured marginTop on the
+   mart image keeps the two wordmarks on a shared baseline (see Logo.tsx). */
 .brand-lockup {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
 }
 
 .brand-lockup__divider {
   width: 1px;
   height: 22px;
+  margin-top: 1.5px; /* optically centred against the 25px kps mark */
   background: var(--border);
 }
 

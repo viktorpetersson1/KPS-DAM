@@ -9,8 +9,12 @@
  *          (inverted-luminance alpha), trimmed
  * Full lockups and full-res wordmarks live in /public/brand/.
  *
- * Heights are balanced optically, not mathematically — "mart." is a chunky
- * lowercase with a much larger x-height than the kps mark.
+ * Sizing was derived from pixel measurements, then optically compensated:
+ * mart's x-height mathematically matches kps at ~20px, but its ultra-bold
+ * strokes read heavier, so it sits at 17px. Baselines are aligned to the
+ * pixel (kps baseline 19.4px from top at 25px; mart's baseline is its canvas
+ * bottom → marginTop 2.5px with flex-start). Verified against a rendered
+ * 2x mock before shipping. Don't "fix" these numbers by eye in code review.
  *
  * Server-component safe (pure markup).
  */
@@ -28,7 +32,7 @@ export function Logo() {
       <img
         src="/brand/mart-wordmark-header.png"
         alt="Mart"
-        style={{ height: 23, width: "auto", display: "block" }}
+        style={{ height: 17, width: "auto", display: "block", marginTop: 2.5 }}
       />
     </span>
   );
