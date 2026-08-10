@@ -959,6 +959,10 @@ a {
 /* "What's new" asset tiles */
 .asset-tile {
   flex: 0 0 218px;
+  /* flex items default to min-width:auto, so a nowrap title can push the
+     tile wider than its basis — pin the box and let the title ellipsize */
+  min-width: 218px;
+  max-width: 218px;
   display: block;
   text-decoration: none;
   color: inherit;
