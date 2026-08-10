@@ -1000,22 +1000,19 @@ a {
   color: rgba(255, 255, 255, 0.92);
 }
 
-.asset-tile__thumb--placeholder .asset-tile__new {
-  background: var(--white);
-  color: var(--navy);
-}
-
+/* Subtle NEW marker: hairline pill, no solid fill, quiet tracking */
 .asset-tile__new {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  padding: 3px 8px;
+  top: 9px;
+  left: 9px;
+  padding: 2px 7px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 999px;
-  background: var(--navy);
-  color: var(--white);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
 }
 
 .asset-tile__title {
