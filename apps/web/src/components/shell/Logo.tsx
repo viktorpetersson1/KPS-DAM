@@ -28,7 +28,7 @@ export function Logo() {
       <img
         src="/brand/mart-wordmark-header.png"
         alt="Mart"
-        style={{ height: 19, width: "auto", display: "block" }}
+        style={{ height: 23, width: "auto", display: "block" }}
       />
     </span>
   );
