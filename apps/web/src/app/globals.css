@@ -405,29 +405,53 @@ a {
   line-height: 1;
 }
 
+/* Primary nav — crisp underline language (kpsworld-style) instead of gray
+   pill blobs; clear air between the brand lockup and the first item. */
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: clamp(18px, 2.2vw, 30px);
+  margin-left: clamp(16px, 3vw, 44px);
 }
 
 .nav-link {
+  position: relative;
   font-family: var(--sans);
-  font-size: 16px;
-  font-weight: 400;
-  color: var(--navy);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
   text-decoration: none;
-  padding: 8px 14px;
-  border-radius: 999px; /* Bynder-style subtle gray pill */
-  transition: background-color 0.15s ease;
+  padding: 6px 0;
+  transition: color 0.18s ease;
+}
+
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--navy);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.22s ease;
 }
 
 .nav-link:hover {
-  background: var(--ground-soft);
+  color: var(--navy);
+}
+
+.nav-link:hover::after {
+  transform: scaleX(0.55); /* hint of the underline on hover… */
 }
 
 .nav-link--active {
-  background: var(--pill);
+  color: var(--navy);
+}
+
+.nav-link--active::after {
+  transform: scaleX(1); /* …full underline when you're on the page */
 }
 
 /* Round navy header buttons (upload CTA + user menu) */
