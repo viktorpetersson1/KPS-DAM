@@ -15,6 +15,13 @@
       "when": 1786374364399,
       "tag": "0001_luxuriant_inertia",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1786431518583,
+      "tag": "0002_notifications_collection_sharing",
+      "breakpoints": true
     }
   ]
 }

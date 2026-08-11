@@ -148,6 +148,35 @@ export const renditionKindEnum = pgEnum("rendition_kind", [
 export const shareKindEnum = pgEnum("share_kind", ["collection", "asset"]);
 
 /* -------------------------------------------------------------------------- */
+/*  Open vocabularies (text columns, deliberately NOT pgEnum)                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Notification kinds. A `text` column with a TS union rather than a pgEnum:
+ * new kinds are a code change, not a migration + enum ALTER (which PGlite and
+ * a live RDS both dislike mid-transaction). Rendering (icon/label) lives in
+ * the web app; the DB stores the raw key.
+ *
+ *   upload_complete   — your upload batch finished deriving
+ *   inbox_item        — a dropzone submission is awaiting moderation (admins)
+ *   share_opened      — someone opened a share link you created
+ *   collection_shared — a collection was shared with you (collection_members)
+ *   system            — housekeeping/announcement (often a broadcast row)
+ */
+export const NOTIFICATION_KINDS = [
+  "upload_complete",
+  "inbox_item",
+  "share_opened",
+  "collection_shared",
+  "system",
+] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+/** Membership role on a shared collection: read-only vs. may curate assets. */
+export const COLLECTION_MEMBER_ROLES = ["viewer", "editor"] as const;
+export type CollectionMemberRole = (typeof COLLECTION_MEMBER_ROLES)[number];
+
+/* -------------------------------------------------------------------------- */
 /*  Users                                                                     */
 /* -------------------------------------------------------------------------- */
 
@@ -448,6 +477,75 @@ export const collectionAssets = pgTable(
   ],
 );
 
+/**
+ * Internal sharing of a collection with named colleagues — the data behind
+ * "Shared with me" / "Received" (Bynder parity). Distinct from `shares`, which
+ * mints anonymous public `/c/{token}` links; a member is a signed-in user with
+ * a role. The collection's `owner_id` is implicit and never stored here.
+ *
+ *   viewer — may open the collection and download per the normal asset rules
+ *   editor — may additionally add/remove assets and reorder
+ */
+export const collectionMembers = pgTable(
+  "collection_members",
+  {
+    collectionId: uuid("collection_id")
+      .notNull()
+      .references(() => collections.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: text("role").$type<CollectionMemberRole>().notNull().default("viewer"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.collectionId, t.userId] }),
+    /* PK covers collection→members; this covers the "Shared with me" list. */
+    index("collection_members_user_id_idx").on(t.userId),
+  ],
+);
+
+/**
+ * Named folders that hold collections (Bynder "Groups") — a second axis of
+ * organisation over `collections`, owned by the user who created it.
+ * `owner_id` is nullable + SET NULL for the same reason as collections.owner_id:
+ * a departing user's structure survives them until an admin re-homes it.
+ */
+export const collectionGroups = pgTable(
+  "collection_groups",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    ownerId: uuid("owner_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("collection_groups_owner_id_idx").on(t.ownerId)],
+);
+
+/**
+ * Group ↔ collection membership. A collection may sit in several groups
+ * (Bynder allows this), hence the composite PK rather than a group_id column
+ * on `collections`. `position` is the manual order inside the group.
+ */
+export const collectionGroupMembers = pgTable(
+  "collection_group_members",
+  {
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => collectionGroups.id, { onDelete: "cascade" }),
+    collectionId: uuid("collection_id")
+      .notNull()
+      .references(() => collections.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.groupId, t.collectionId] }),
+    /* "Which groups is this collection filed under?" */
+    index("collection_group_members_collection_id_idx").on(t.collectionId),
+  ],
+);
+
 /* -------------------------------------------------------------------------- */
 /*  Public shares (/c/{token}) + legacy Bynder URL redirects                  */
 /* -------------------------------------------------------------------------- */
@@ -637,6 +735,52 @@ export const savedFilters = pgTable(
 );
 
 /* -------------------------------------------------------------------------- */
+/*  Notifications (the nav bell — PLAN Part 1 "Nav: … notifications")         */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * In-app notification feed. One row per recipient, EXCEPT that `user_id NULL`
+ * means "broadcast to every user" — cheaper than fanning out 50 rows for an
+ * announcement. Consequence for readers: the unread badge is
+ * `user_id = me OR user_id IS NULL`, and a broadcast cannot be marked read
+ * per-user by writing `read_at` (a per-user dismissal table would be needed if
+ * that is ever wanted — deliberately out of scope for the MVP).
+ *
+ * `kind` is open text (see NOTIFICATION_KINDS) so new kinds need no migration.
+ * `href` is the deep link the row navigates to (e.g. `/media?mediaId=…`); the
+ * optional asset/collection FKs exist so a deleted target can be detected and
+ * the row rendered dead rather than 404-ing.
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Recipient. NULL = broadcast to all users. */
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<NotificationKind>().notNull(),
+    title: text("title").notNull(),
+    body: text("body"),
+    /** In-app deep link, app-relative (e.g. `/collections/{id}`). */
+    href: text("href"),
+    /** Who caused it (null for system/automated events). */
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    assetId: uuid("asset_id").references(() => assets.id, { onDelete: "set null" }),
+    collectionId: uuid("collection_id").references(() => collections.id, {
+      onDelete: "set null",
+    }),
+    /** Null = unread. Set (not deleted) so the feed keeps its history. */
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    /* Bell badge + per-user feed: WHERE user_id = $1 AND read_at IS NULL. */
+    index("notifications_user_id_read_at_idx").on(t.userId, t.readAt),
+    /* Feed order (and the broadcast scan, which has no user_id to filter on). */
+    index("notifications_created_at_idx").on(t.createdAt.desc()),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
 /*  Migration bookkeeping                                                     */
 /* -------------------------------------------------------------------------- */
 
@@ -710,6 +854,15 @@ export const usersRelations = relations(users, ({ many }) => ({
   collections: many(collections),
   savedFilters: many(savedFilters),
   shares: many(shares),
+  /* Collections shared *with* this user ("Shared with me"). */
+  collectionMemberships: many(collectionMembers),
+  collectionGroups: many(collectionGroups),
+  /**
+   * `notifications` has TWO FKs to users, so both sides must name the relation
+   * explicitly or Drizzle cannot tell recipient from actor.
+   */
+  notifications: many(notifications, { relationName: "notificationRecipient" }),
+  actedNotifications: many(notifications, { relationName: "notificationActor" }),
 }));
 
 export const assetSubtypesRelations = relations(assetSubtypes, ({ many }) => ({
@@ -768,6 +921,8 @@ export const collectionsRelations = relations(collections, ({ one, many }) => ({
   collectionAssets: many(collectionAssets),
   shares: many(shares),
   homepageCards: many(homepageCards),
+  members: many(collectionMembers),
+  groupMemberships: many(collectionGroupMembers),
 }));
 
 export const collectionAssetsRelations = relations(collectionAssets, ({ one }) => ({
@@ -777,6 +932,33 @@ export const collectionAssetsRelations = relations(collectionAssets, ({ one }) =
   }),
   asset: one(assets, { fields: [collectionAssets.assetId], references: [assets.id] }),
 }));
+
+export const collectionMembersRelations = relations(collectionMembers, ({ one }) => ({
+  collection: one(collections, {
+    fields: [collectionMembers.collectionId],
+    references: [collections.id],
+  }),
+  user: one(users, { fields: [collectionMembers.userId], references: [users.id] }),
+}));
+
+export const collectionGroupsRelations = relations(collectionGroups, ({ one, many }) => ({
+  owner: one(users, { fields: [collectionGroups.ownerId], references: [users.id] }),
+  members: many(collectionGroupMembers),
+}));
+
+export const collectionGroupMembersRelations = relations(
+  collectionGroupMembers,
+  ({ one }) => ({
+    group: one(collectionGroups, {
+      fields: [collectionGroupMembers.groupId],
+      references: [collectionGroups.id],
+    }),
+    collection: one(collections, {
+      fields: [collectionGroupMembers.collectionId],
+      references: [collections.id],
+    }),
+  }),
+);
 
 export const sharesRelations = relations(shares, ({ one, many }) => ({
   collection: one(collections, { fields: [shares.collectionId], references: [collections.id] }),
@@ -817,4 +999,23 @@ export const homepageCardsRelations = relations(homepageCards, ({ one }) => ({
 
 export const savedFiltersRelations = relations(savedFilters, ({ one }) => ({
   user: one(users, { fields: [savedFilters.userId], references: [users.id] }),
+}));
+
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  /* relationName pairs these with usersRelations above (two FKs to users). */
+  recipient: one(users, {
+    fields: [notifications.userId],
+    references: [users.id],
+    relationName: "notificationRecipient",
+  }),
+  actor: one(users, {
+    fields: [notifications.actorId],
+    references: [users.id],
+    relationName: "notificationActor",
+  }),
+  asset: one(assets, { fields: [notifications.assetId], references: [assets.id] }),
+  collection: one(collections, {
+    fields: [notifications.collectionId],
+    references: [collections.id],
+  }),
 }));

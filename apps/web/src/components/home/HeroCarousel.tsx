@@ -21,6 +21,8 @@ interface Slide {
   title: string;
   subtitle: string;
   cta?: { label: string; href: string };
+  /** Keep the headline on a single line (wraps again below 720px). */
+  oneLine?: boolean;
 }
 
 const SLIDES: Slide[] = [
@@ -28,8 +30,21 @@ const SLIDES: Slide[] = [
     key: "welcome",
     image: "/brand/hero.jpg",
     title: "Welcome to our brand portal",
+    oneLine: true,
     subtitle:
       "Find, download and share KPS and Mart brand assets — photography, guidelines, templates, videos and more.",
+    cta: { label: "Go to all assets", href: "/media" },
+  },
+  {
+    // Slide 2 (Viktor, 2026-08-11): the old "Our values" slide, recast with
+    // Bynder's own second-slide copy verbatim and promoted to position two —
+    // the portal's promise lands before the company story. Headline-first,
+    // no kicker, matching how Bynder runs it.
+    key: "organised",
+    image: "/brand/hero-5.jpg",
+    title: "All our brand assets, all in one place",
+    subtitle:
+      "Intuitively organised to deliver on-brand materials across channels and markets",
     cta: { label: "Go to all assets", href: "/media" },
   },
   {
@@ -56,15 +71,6 @@ const SLIDES: Slide[] = [
     title: "Reinventing spaces for over 30 years",
     subtitle: "Improving the way people live, work, learn and play.",
     cta: { label: "All photography", href: "/media?type=Photography" },
-  },
-  {
-    key: "values",
-    image: "/brand/hero-5.jpg",
-    kicker: "Our values",
-    title: "We build trust",
-    subtitle:
-      "Lifelong friendships · Rebellious optimism · Practical simplicity · Ever-better quality · Responsive service",
-    cta: { label: "Meet our people", href: "/media?subtype=Staff+Photography" },
   },
 ];
 
@@ -111,7 +117,9 @@ export function HeroCarousel() {
         >
           <div className="container hero-slide__content">
             {slide.kicker && <p className="hero-slide__kicker">{slide.kicker}</p>}
-            <h1 className="hero__title">{slide.title}</h1>
+            <h1 className={`hero__title${slide.oneLine ? " hero__title--oneline" : ""}`}>
+              {slide.title}
+            </h1>
             <p className="hero__subtitle">{slide.subtitle}</p>
             {slide.cta && (
               <Link
