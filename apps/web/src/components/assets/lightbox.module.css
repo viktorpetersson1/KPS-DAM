@@ -1,0 +1,487 @@
+/*
+ * Lightbox additions (Task L): the "Related Assets" strip along the bottom of
+ * the dark stage, and the Crop / Clip tool surfaces.
+ *
+ * Kept in its own module so assets.module.css (another zone's file) stays
+ * untouched. Tokens only — navy #212C40, 5px radius, hairline #E4E7EB
+ * borders, uppercase letterspaced micro-labels (docs/design-reference/
+ * design-tokens.md). On the dark lightbox ground the same grammar is
+ * expressed as translucent whites rather than new colours.
+ */
+
+/* ------------------------------------------------------------------------ */
+/*  Stage column (stage + related strip stacked, panel stays beside them)    */
+/* ------------------------------------------------------------------------ */
+
+.stageColumn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ------------------------------------------------------------------------ */
+/*  Related assets strip                                                    */
+/* ------------------------------------------------------------------------ */
+
+.related {
+  flex-shrink: 0;
+  padding: 12px 24px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.relatedHead {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.relatedStrip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+}
+
+.relatedItem {
+  flex: 0 0 auto;
+  width: 132px;
+  text-decoration: none;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.relatedThumb {
+  width: 132px;
+  height: 88px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.35);
+  transition: border-color 0.15s ease;
+}
+
+.relatedThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.relatedItem:hover .relatedThumb,
+.relatedItem:focus-visible .relatedThumb {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.relatedTitle {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.relatedReason {
+  margin-top: 2px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: rgba(255, 255, 255, 0.45);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.relatedSkeleton {
+  flex: 0 0 auto;
+  width: 132px;
+  height: 88px;
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.relatedEmpty {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.45);
+  padding: 4px 0 8px;
+}
+
+/* ------------------------------------------------------------------------ */
+/*  Panel tool sections (Crop / Clip launchers)                             */
+/* ------------------------------------------------------------------------ */
+
+.toolHint {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.toolNote {
+  margin: 10px 0 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.toolError {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: #8c2f2f;
+}
+
+.toolLoading {
+  padding: 28px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Widen the shared <dialog> (globals: 520px) — doubled class beats .dialog. */
+.cropDialog.cropDialog {
+  width: min(1080px, calc(100vw - 40px));
+}
+
+.clipDialog.clipDialog {
+  width: min(760px, calc(100vw - 40px));
+}
+
+/* ------------------------------------------------------------------------ */
+/*  Crop tool                                                               */
+/* ------------------------------------------------------------------------ */
+
+.cropLayout {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.cropStage {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: var(--ground-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* Sized to the rendered <img>; every overlay is positioned against it. */
+.cropFrame {
+  position: relative;
+  line-height: 0;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+
+.cropImage {
+  display: block;
+  max-width: 100%;
+  max-height: 54vh;
+  border-radius: 2px;
+}
+
+/* The extend-canvas outline: where the padded canvas will reach. */
+.cropPadFrame {
+  position: absolute;
+  border: 1px dashed rgba(33, 44, 64, 0.5);
+  pointer-events: none;
+}
+
+.cropSelection {
+  position: absolute;
+  box-shadow: 0 0 0 9999px rgba(24, 31, 47, 0.55);
+  outline: 1px solid rgba(255, 255, 255, 0.92);
+  cursor: move;
+}
+
+/* Rule-of-thirds guides. */
+.cropSelection::before,
+.cropSelection::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cropSelection::before {
+  background-image: linear-gradient(
+    to right,
+    transparent calc(33.333% - 0.5px),
+    rgba(255, 255, 255, 0.35) calc(33.333% - 0.5px),
+    rgba(255, 255, 255, 0.35) calc(33.333% + 0.5px),
+    transparent calc(33.333% + 0.5px),
+    transparent calc(66.666% - 0.5px),
+    rgba(255, 255, 255, 0.35) calc(66.666% - 0.5px),
+    rgba(255, 255, 255, 0.35) calc(66.666% + 0.5px),
+    transparent calc(66.666% + 0.5px)
+  );
+}
+
+.cropSelection::after {
+  background-image: linear-gradient(
+    to bottom,
+    transparent calc(33.333% - 0.5px),
+    rgba(255, 255, 255, 0.35) calc(33.333% - 0.5px),
+    rgba(255, 255, 255, 0.35) calc(33.333% + 0.5px),
+    transparent calc(33.333% + 0.5px),
+    transparent calc(66.666% - 0.5px),
+    rgba(255, 255, 255, 0.35) calc(66.666% - 0.5px),
+    rgba(255, 255, 255, 0.35) calc(66.666% + 0.5px),
+    transparent calc(66.666% + 0.5px)
+  );
+}
+
+.cropHandle {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  background: var(--white);
+  border: 1px solid var(--navy);
+  border-radius: 2px;
+}
+
+.handleNW {
+  left: -7px;
+  top: -7px;
+  cursor: nwse-resize;
+}
+.handleNE {
+  right: -7px;
+  top: -7px;
+  cursor: nesw-resize;
+}
+.handleSW {
+  left: -7px;
+  bottom: -7px;
+  cursor: nesw-resize;
+}
+.handleSE {
+  right: -7px;
+  bottom: -7px;
+  cursor: nwse-resize;
+}
+
+.cropSide {
+  width: 264px;
+  flex-shrink: 0;
+}
+
+.microLabel {
+  margin: 16px 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.microLabel:first-child {
+  margin-top: 0;
+}
+
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--white);
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.chip:hover:not(:disabled) {
+  border-color: var(--navy);
+  color: var(--text);
+}
+
+.chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.chipOn {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--white);
+}
+
+.chipOn:hover:not(:disabled) {
+  color: var(--white);
+}
+
+.swatch {
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.swatchOn {
+  outline: 2px solid var(--navy);
+  outline-offset: 1px;
+}
+
+.swWhite {
+  background: #ffffff;
+}
+
+.swNavy {
+  background: #212c40;
+}
+
+.swTransparent {
+  background-color: #ffffff;
+  background-image: linear-gradient(45deg, #d9dee4 25%, transparent 25%),
+    linear-gradient(-45deg, #d9dee4 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #d9dee4 75%),
+    linear-gradient(-45deg, transparent 75%, #d9dee4 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+}
+
+.readout {
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.readout b {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.toolFooter {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+/* ------------------------------------------------------------------------ */
+/*  Clip tool                                                               */
+/* ------------------------------------------------------------------------ */
+
+.clipVideo {
+  display: block;
+  width: 100%;
+  max-height: 46vh;
+  background: #000;
+  border-radius: var(--radius);
+}
+
+.clipTrackWrap {
+  margin: 20px 8px 0;
+}
+
+.clipTrack {
+  position: relative;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--ground-soft);
+  touch-action: none;
+}
+
+.clipBand {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(33, 44, 64, 0.12);
+  border-left: 2px solid var(--navy);
+  border-right: 2px solid var(--navy);
+}
+
+.clipPlayhead {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: #b3452f;
+  pointer-events: none;
+}
+
+.clipThumb {
+  position: absolute;
+  top: -6px;
+  width: 14px;
+  height: 44px;
+  margin-left: -7px;
+  padding: 0;
+  background: var(--white);
+  border: 1px solid var(--navy);
+  border-radius: 3px;
+  cursor: ew-resize;
+}
+
+.clipThumb:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.clipTimes {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 8px 0;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .cropLayout {
+    flex-direction: column;
+  }
+
+  .cropSide {
+    width: 100%;
+  }
+
+  .cropImage {
+    max-height: 38vh;
+  }
+}
+
+@media (max-width: 900px) {
+  .related {
+    padding: 10px 16px 14px;
+  }
+}

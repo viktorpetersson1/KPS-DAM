@@ -32,6 +32,7 @@ import { getStorage, originalKey, renditionKey } from "@kps-dam/core/storage";
 
 import { requireEditor, type Identity } from "@/lib/collections/session";
 import { UUID_RE, makeAssetPublicId } from "@/lib/collections/share";
+import { notifyUploadComplete } from "@/lib/notifications/create";
 
 import { processImage } from "./process";
 
@@ -194,6 +195,14 @@ export async function uploadAssets(
   }
   revalidatePath("/media");
   revalidatePath("/collections");
+
+  // GAP 9: ring the uploader's bell. Never let this fail the upload.
+  try {
+    if (uploaded > 0)
+      await notifyUploadComplete({ uploaderId: identity.user.id, count: uploaded, collectionId });
+  } catch (err) {
+    console.warn("[upload] notification failed:", err);
+  }
 
   if (errors.length > 0) {
     return { uploaded, error: errors.join(" · ") };

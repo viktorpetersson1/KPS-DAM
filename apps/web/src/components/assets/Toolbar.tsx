@@ -1,21 +1,42 @@
 "use client";
 
 /**
- * Toolbar — "{n} Assets" · sort (Date added | Name + direction) · grid/list
- * view switch (Task B1). URL-driven like the FilterBar: every control
- * rewrites the live URLSearchParams and pushes. Sort changes reset the page
- * (ordering changed); the view switch keeps it.
+ * Toolbar — "{n} Assets" · grid zoom · sort (Date added | Name + direction) ·
+ * grid/list view switch (Tasks B1 + F). URL-driven like the FilterBar: every
+ * control rewrites the live URLSearchParams and pushes. Sort changes reset
+ * the page (ordering changed); the view and zoom switches keep it.
+ *
+ * Zoom (Task F, Bynder parity) is a 4-step segmented control that writes
+ * ?zoom=s|m|l|xl. It is a view preference, not a filter: it never touches the
+ * query, only the data-zoom attribute AssetGrid puts on the grid container.
+ * Hidden in list view, where tile size means nothing.
  */
 
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { Select } from "@/components/ui/Select";
 import { formatCount } from "@/lib/assets/format";
-import type { AssetFilters, SortKey, ViewMode } from "@/lib/assets/types";
+import {
+  DEFAULT_ZOOM,
+  ZOOM_LABELS,
+  ZOOM_LEVELS,
+  type ExtendedAssetFilters,
+  type ZoomLevel,
+} from "@/lib/assets/search-params";
+import type { SortKey, ViewMode } from "@/lib/assets/types";
 
 import styles from "./assets.module.css";
 
-export function Toolbar({ total, filters }: { total: number; filters: AssetFilters }) {
+/** Glyph edge (px) per step — a square that grows with the tile it sets. */
+const ZOOM_GLYPH: Record<ZoomLevel, number> = { s: 5, m: 7, l: 9, xl: 11 };
+
+export function Toolbar({
+  total,
+  filters,
+}: {
+  total: number;
+  filters: ExtendedAssetFilters;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -51,6 +72,17 @@ export function Toolbar({ total, filters }: { total: number; filters: AssetFilte
     push(params);
   }
 
+  function setZoom(zoom: ZoomLevel) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (zoom === DEFAULT_ZOOM) {
+      params.delete("zoom"); // medium is the default — keep URLs clean
+    } else {
+      params.set("zoom", zoom);
+    }
+    // No page reset: the result set is unchanged, only the tile size.
+    push(params);
+  }
+
   return (
     <div className={styles.toolbar}>
       <span className={styles.toolbarCount}>
@@ -58,6 +90,39 @@ export function Toolbar({ total, filters }: { total: number; filters: AssetFilte
       </span>
 
       <div className={styles.toolbarControls}>
+        {filters.view === "grid" && (
+          <div className={styles.zoomGroup} role="group" aria-label="Thumbnail size">
+            {ZOOM_LEVELS.map((level) => {
+              const active = filters.zoom === level;
+              const edge = ZOOM_GLYPH[level];
+              return (
+                <button
+                  key={level}
+                  type="button"
+                  className={`${styles.zoomStep} ${active ? styles.zoomStepActive : ""}`}
+                  aria-pressed={active}
+                  aria-label={`${ZOOM_LABELS[level]} thumbnails`}
+                  title={`${ZOOM_LABELS[level]} thumbnails`}
+                  onClick={() => setZoom(level)}
+                >
+                  <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                    <rect
+                      x={(14 - edge) / 2}
+                      y={(14 - edge) / 2}
+                      width={edge}
+                      height={edge}
+                      rx="1.2"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.3"
+                    />
+                  </svg>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <Select
           className={styles.sortSelect}
           aria-label="Sort by"

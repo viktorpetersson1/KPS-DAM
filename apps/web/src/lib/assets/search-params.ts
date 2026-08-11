@@ -7,10 +7,13 @@
  * (landscape|portrait|square, derived from width/height), added (7d|30d|90d|
  * 365d recency window, single-select), filetype (short format labels derived
  * from mime: JPG PNG …), sizeband (s|m|l over assets.bytes), color (12 fixed
- * bucket keys — see color-buckets.ts), tags (repeatable tag labels) — then
- * sort (added|name), dir (asc|desc), view (grid|list), mediaId (lightbox
- * deep link), page (1-based). Every filter accepts its display label as well
- * as the canonical value, like company/type always have.
+ * bucket keys — see color-buckets.ts), tags (repeatable tag labels) — plus
+ * the Task F additions — sector + valueband (the other two thirds of
+ * Bynder's "Project Profile" dropdown, filtered through the projects join)
+ * and terms (assets.terms_of_use) — then sort (added|name), dir (asc|desc),
+ * view (grid|list), zoom (s|m|l|xl grid tile size), mediaId (lightbox deep
+ * link), page (1-based). Every filter accepts its display label as well as
+ * the canonical value, like company/type always have.
  *
  * Client-safe (no drizzle): FilterBar/Toolbar mutate live URLSearchParams,
  * server components build hrefs from the raw searchParams record via
@@ -26,6 +29,7 @@ import {
   FACET_PARAM_KEYS,
   SORT_DIRS,
   SORT_KEYS,
+  TERMS_OF_USE_LABELS,
   VIEW_MODES,
   type AssetFilters,
   type AssetType,
@@ -161,10 +165,74 @@ const COLOR_ALIASES: Record<string, ColorBucketKey> = {
 };
 
 /* ------------------------------------------------------------------------- */
+/*  Task F vocabularies (Project profile sub-facets · Terms · grid zoom)     */
+/* ------------------------------------------------------------------------- */
+
+/**
+ * Terms of Use — mirrors `termsOfUseEnum` in @kps-dam/core/db/schema.ts.
+ * Bynder only ever surfaces "Seek permission" in its dropdown; "unrestricted"
+ * stays parseable so a hand-written URL still works and its chip resolves.
+ */
+export const TERMS_OF_USE = ["unrestricted", "seek_permission"] as const;
+export type TermsOfUse = (typeof TERMS_OF_USE)[number];
+
+/** The value Bynder's dropdown actually lists (parity — see FilterBar). */
+export const TERMS_PRIMARY_VALUE: TermsOfUse = "seek_permission";
+
+/** Narrowed view of types.ts TERMS_OF_USE_LABELS (that file owns the copy). */
+export const TERMS_LABELS: Record<TermsOfUse, string> = Object.fromEntries(
+  TERMS_OF_USE.map((t) => [t, TERMS_OF_USE_LABELS[t] ?? t]),
+) as Record<TermsOfUse, string>;
+
+/**
+ * Client Sector + Project Value US$ live as free text on `projects`
+ * (client_sector · value_band — 35 sectors and 5 bands in the audit), so
+ * unlike the enum facets they have NO fixed vocabulary here: the URL carries
+ * the value itself and queries.ts matches it case-insensitively. Nothing to
+ * validate at parse time; values pass through trimmed and deduped.
+ */
+
+/**
+ * Sort key for Project Value bands — the vocabulary is data-driven, so order
+ * by magnitude rather than alphabetically. Reads the first number + unit in
+ * the label ("$250k-1M" → 250 000, "$10M–$50M" → 10 000 000) and nudges
+ * open-ended bands past their neighbour ("<$1M" before "$1M–$5M", ">$50M"
+ * after "$10M–$50M"). Unparseable labels sort last, alphabetically.
+ */
+export function valueBandRank(label: string): number {
+  const match = /(\d[\d.,]*)\s*([km])?/i.exec(label);
+  if (match === null) return Number.POSITIVE_INFINITY;
+  const n = Number.parseFloat(match[1].replace(/,/g, ""));
+  if (!Number.isFinite(n)) return Number.POSITIVE_INFINITY;
+  const unit = match[2]?.toLowerCase();
+  const scale = unit === "k" ? 1_000 : unit === "m" ? 1_000_000 : 1;
+  const base = n * scale;
+  const head = label.trim().charAt(0);
+  if (head === "<") return base - 0.5; // "<$1M" sits below the $1M band
+  if (head === ">") return base + 0.5; // ">$50M" sits above the $50M band
+  if (/^(over|above|more)\b/i.test(label.trim())) return base + 0.5;
+  if (/^(under|below|up to|less)\b/i.test(label.trim())) return base - 0.5;
+  return base;
+}
+
+/** Grid tile size (Bynder's zoom control) — a view preference, not a filter. */
+export const ZOOM_LEVELS = ["s", "m", "l", "xl"] as const;
+export type ZoomLevel = (typeof ZOOM_LEVELS)[number];
+
+export const ZOOM_LABELS: Record<ZoomLevel, string> = {
+  s: "Small",
+  m: "Medium",
+  l: "Large",
+  xl: "Extra large",
+};
+
+export const DEFAULT_ZOOM: ZoomLevel = "m";
+
+/* ------------------------------------------------------------------------- */
 /*  Extended contracts (Task A1) — superset of the types.ts B1 contract      */
 /* ------------------------------------------------------------------------- */
 
-/** The Task A1 filter param keys, on top of types.ts FACET_PARAM_KEYS. */
+/** The Task A1 + Task F filter param keys, on top of FACET_PARAM_KEYS. */
 export const EXTRA_FILTER_PARAM_KEYS = [
   "orientation",
   "added",
@@ -172,6 +240,11 @@ export const EXTRA_FILTER_PARAM_KEYS = [
   "sizeband",
   "color",
   "tags",
+  // Task F — the other two thirds of Bynder's "Project Profile" dropdown …
+  "sector",
+  "valueband",
+  // … and the Terms of Use facet.
+  "terms",
 ] as const;
 export type ExtraFilterParamKey = (typeof EXTRA_FILTER_PARAM_KEYS)[number];
 
@@ -183,12 +256,18 @@ export const ALL_FILTER_PARAM_KEYS: readonly FilterParamKey[] = [
   ...EXTRA_FILTER_PARAM_KEYS,
 ];
 
-/** What a saved filter may persist: q + every filter + sort/dir. */
+/**
+ * What a saved filter may persist: q + every filter + sort/dir + zoom.
+ * `zoom` rides along (a saved filter should restore the tile size it was
+ * saved at) but is deliberately NOT in ALL_FILTER_PARAM_KEYS — it is a view
+ * preference, so "Clear all" leaves it alone and it never grows a chip.
+ */
 export const SAVEABLE_PARAM_KEYS: readonly string[] = [
   "q",
   ...ALL_FILTER_PARAM_KEYS,
   "sort",
   "dir",
+  "zoom",
 ];
 
 /**
@@ -204,9 +283,16 @@ export interface ExtendedAssetFilters extends AssetFilters {
   color: ColorBucketKey[];
   /** Tag labels, lower-cased (tags.name is stored lower-case). */
   tags: string[];
+  /** projects.client_sector values, verbatim (matched case-insensitively). */
+  sector: string[];
+  /** projects.value_band values, verbatim (matched case-insensitively). */
+  valueband: string[];
+  terms: TermsOfUse[];
+  /** Grid tile size — view preference, never narrows the result set. */
+  zoom: ZoomLevel;
 }
 
-/** FacetCounts + counts for the Task A1 dimensions. */
+/** FacetCounts + counts for the Task A1 + Task F dimensions. */
 export interface ExtendedFacetCounts extends FacetCounts {
   orientation: FacetValue[];
   added: FacetValue[];
@@ -214,6 +300,9 @@ export interface ExtendedFacetCounts extends FacetCounts {
   sizeband: FacetValue[];
   color: FacetValue[];
   tags: FacetValue[];
+  sector: FacetValue[];
+  valueband: FacetValue[];
+  terms: FacetValue[];
 }
 
 /** One saved filter as the UI consumes it (querystring precomputed). */
@@ -291,6 +380,19 @@ function matchColor(raw: string): ColorBucketKey | undefined {
   );
 }
 
+/** Dedupe free-text values case-insensitively, keeping the first spelling. */
+function dedupeCaseInsensitive(raw: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const v of raw) {
+    const key = v.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(v);
+  }
+  return out;
+}
+
 /** Map + drop-undefined + dedupe, preserving first-seen order. */
 function normalizeList<T>(raw: string[], match: (v: string) => T | undefined): T[] {
   return [
@@ -354,6 +456,17 @@ export function parseAssetSearchParams(sp: RawSearchParams): ExtendedAssetFilter
     // Tag labels are stored lower-case (schema contract) — canonicalize here
     // so toggling/chips compare apples to apples.
     tags: [...new Set(values(sp.tags).map((v) => v.toLowerCase()))],
+    // Free-text project-profile facets: no vocabulary to validate against on
+    // the client. Case is preserved for display; queries.ts lower()s both
+    // sides, and the FilterBar canonicalizes against the live facet list.
+    sector: dedupeCaseInsensitive(values(sp.sector)),
+    valueband: dedupeCaseInsensitive(values(sp.valueband)),
+    terms: normalizeList(values(sp.terms), (v) =>
+      normalizeEnumValue<TermsOfUse>(v, TERMS_OF_USE, TERMS_LABELS),
+    ),
+    zoom:
+      normalizeEnumValue<ZoomLevel>(first(sp.zoom) ?? "", ZOOM_LEVELS, ZOOM_LABELS) ??
+      DEFAULT_ZOOM,
     sort,
     sortExplicit: sortParam !== undefined,
     dir,

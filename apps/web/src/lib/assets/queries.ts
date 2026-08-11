@@ -57,7 +57,10 @@ import {
   SIZE_BAND_LABELS,
   SIZE_BAND_M_MAX_BYTES,
   SIZE_BAND_S_MAX_BYTES,
+  TERMS_LABELS,
+  TERMS_OF_USE,
   UUID_RE,
+  valueBandRank,
   type ExtendedAssetFilters,
   type ExtendedFacetCounts,
 } from "./search-params";
@@ -178,7 +181,10 @@ type FacetDim =
   | "filetype"
   | "sizeband"
   | "color"
-  | "tags";
+  | "tags"
+  | "sector"
+  | "valueband"
+  | "terms";
 
 const DIMS: FacetDim[] = [
   "company",
@@ -194,6 +200,9 @@ const DIMS: FacetDim[] = [
   "sizeband",
   "color",
   "tags",
+  "sector",
+  "valueband",
+  "terms",
 ];
 
 function searchCondition(q: string): SQL {
@@ -241,6 +250,30 @@ function tagsCondition(tagNames: string[]): SQL {
   return sql`exists (select 1 from asset_tags filter_at join tags filter_t on filter_t.id = filter_at.tag_id where filter_at.asset_id = ${assets.id} and lower(filter_t.name) in (${list}))`;
 }
 
+/** Lower-cased bind-parameter list for a case-insensitive `in (…)`. */
+function lowerList(raw: string[]): SQL {
+  return sql.join(
+    raw.map((v) => sql`${v.trim().toLowerCase()}`),
+    sql`, `,
+  );
+}
+
+/**
+ * Project-profile sub-facets (Bynder's "Project Profile" dropdown, thirds two
+ * and three): the value lives on the asset's project row, not the asset, and
+ * both columns are free text — so these are correlated EXISTS probes against
+ * `projects` matched on lower(). Written as EXISTS rather than a join so
+ * every existing query shape (page, count, all thirteen facet aggregates)
+ * keeps working unchanged. Assets with no project never match.
+ */
+function sectorCondition(vals: string[]): SQL {
+  return sql`exists (select 1 from projects filter_ps where filter_ps.id = ${assets.projectId} and lower(filter_ps.client_sector) in (${lowerList(vals)}))`;
+}
+
+function valueBandCondition(vals: string[]): SQL {
+  return sql`exists (select 1 from projects filter_pv where filter_pv.id = ${assets.projectId} and lower(filter_pv.value_band) in (${lowerList(vals)}))`;
+}
+
 function dimCondition(f: AssetFilters, dim: FacetDim): SQL | undefined {
   switch (dim) {
     case "company":
@@ -282,6 +315,12 @@ function dimCondition(f: AssetFilters, dim: FacetDim): SQL | undefined {
         : undefined;
     case "tags":
       return f.tags.length > 0 ? tagsCondition(f.tags) : undefined;
+    case "sector":
+      return f.sector.length > 0 ? sectorCondition(f.sector) : undefined;
+    case "valueband":
+      return f.valueband.length > 0 ? valueBandCondition(f.valueband) : undefined;
+    case "terms":
+      return f.terms.length > 0 ? inArray(assets.termsOfUse, f.terms) : undefined;
   }
 }
 
@@ -414,7 +453,7 @@ function countIf(cond: SQL): SQL<number> {
 }
 
 /**
- * All thirteen dimensions, dispatched concurrently (one wall-clock round
+ * All sixteen dimensions, dispatched concurrently (one wall-clock round
  * trip; each is a GROUP BY / FILTER aggregate over ≤12k indexed rows —
  * instant per PLAN Part 3). Zero-count values ARE returned (lookup-table
  * dimensions LEFT JOIN the filtered assets; fixed-vocabulary dimensions are
@@ -436,6 +475,9 @@ export async function queryFacetCounts(f: AssetFilters): Promise<ExtendedFacetCo
     sizebandRows,
     colorRows,
     tagRows,
+    sectorRows,
+    valuebandRows,
+    termsRows,
   ] =
     await withDbRetry(() => {
       const db = getDb();
@@ -548,6 +590,32 @@ export async function queryFacetCounts(f: AssetFilters): Promise<ExtendedFacetCo
         .groupBy(tags.id, tags.name)
         .orderBy(asc(tags.name));
 
+      /* Project-profile sub-facets: GROUP BY the projects column (several
+         projects share a sector/band, so this rolls their assets up), LEFT
+         JOIN so sectors/bands with no matching asset still report 0. */
+      const sectorP = db
+        .select({ value: projects.clientSector, n: count(assets.id) })
+        .from(projects)
+        .leftJoin(assets, and(eq(assets.projectId, projects.id), whereFor(f, "sector")))
+        .where(isNotNull(projects.clientSector))
+        .groupBy(projects.clientSector)
+        .orderBy(asc(projects.clientSector));
+
+      const valuebandP = db
+        .select({ value: projects.valueBand, n: count(assets.id) })
+        .from(projects)
+        .leftJoin(assets, and(eq(assets.projectId, projects.id), whereFor(f, "valueband")))
+        .where(isNotNull(projects.valueBand))
+        .groupBy(projects.valueBand);
+
+      const termsP = db
+        .select({
+          unrestricted: countIf(eq(assets.termsOfUse, "unrestricted")),
+          seek_permission: countIf(eq(assets.termsOfUse, "seek_permission")),
+        })
+        .from(assets)
+        .where(whereFor(f, "terms"));
+
       return Promise.all([
         companyP,
         typeP,
@@ -562,6 +630,9 @@ export async function queryFacetCounts(f: AssetFilters): Promise<ExtendedFacetCo
         sizebandP,
         colorP,
         tagP,
+        sectorP,
+        valuebandP,
+        termsP,
       ]);
     });
 
@@ -654,6 +725,49 @@ export async function queryFacetCounts(f: AssetFilters): Promise<ExtendedFacetCo
     }
   }
 
+  /* ---- Task F dimensions ------------------------------------------------- */
+
+  /**
+   * Free-text vocabularies: the value IS the label. Like year/tags, a
+   * selected value that no longer exists in `projects` is merged back at
+   * count 0 (case-insensitively — the URL may carry any spelling) so its chip
+   * and checkbox stay removable.
+   */
+  const freeTextFacet = (
+    rows: { value: string | null; n: number }[],
+    selected: string[],
+  ): FacetValue[] => {
+    const out: FacetValue[] = rows
+      .filter((r): r is { value: string; n: number } => r.value !== null)
+      .map((r) => ({ value: r.value, label: r.value, count: r.n }));
+    for (const v of selected) {
+      if (!out.some((o) => o.value.toLowerCase() === v.toLowerCase())) {
+        out.push({ value: v, label: v, count: 0 });
+      }
+    }
+    return out;
+  };
+
+  const sector = freeTextFacet(sectorRows, f.sector).sort((a, b) =>
+    a.label.localeCompare(b.label),
+  );
+
+  // Bands sort by magnitude, not alphabetically ("<$1M" before "$10M–$50M").
+  const valueband = freeTextFacet(valuebandRows, f.valueband).sort((a, b) => {
+    const ra = valueBandRank(a.label);
+    const rb = valueBandRank(b.label);
+    // Unparseable labels rank Infinity → they tie and fall through to A–Z.
+    if (ra !== rb) return ra < rb ? -1 : 1;
+    return a.label.localeCompare(b.label);
+  });
+
+  const termsRow = termsRows[0];
+  const terms: FacetValue[] = TERMS_OF_USE.map((t) => ({
+    value: t,
+    label: TERMS_LABELS[t],
+    count: termsRow?.[t] ?? 0,
+  }));
+
   return {
     company,
     type,
@@ -668,6 +782,9 @@ export async function queryFacetCounts(f: AssetFilters): Promise<ExtendedFacetCo
     sizeband,
     color,
     tags: tagFacet,
+    sector,
+    valueband,
+    terms,
   };
 }
 

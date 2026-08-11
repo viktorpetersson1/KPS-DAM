@@ -397,6 +397,353 @@
   gap: 12px;
 }
 
+/* ===========================================================================
+ * Task C (GAP 4) — Bynder parity: sidebar buckets, search-within + sort,
+ * groups, and internal sharing.
+ *
+ * House style throughout: no boxed cards for lists — hairline rows on the
+ * white ground, quiet muted meta, small-caps letterspaced micro-labels,
+ * 5px radius, navy only for emphasis.
+ * ======================================================================== */
+
+/* ---- Sidebar: bucket nav + the note explaining the active bucket -------- */
+.col-sidebar__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.col-sidebar__note {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.col-breadcrumb--tight {
+  margin: 0 0 6px;
+}
+
+/* ---- Search-within + sort controls (CollectionsToolbar) ---------------- */
+.col-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.col-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 280px;
+  min-width: 0;
+  max-width: 420px;
+  padding: 0 10px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--white);
+}
+.col-search:focus-within {
+  border-color: var(--navy);
+}
+
+.col-search__icon {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.col-search__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--text);
+}
+.col-search__input::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
+}
+/* Kill WebKit's own clear affordance — we render our own. */
+.col-search__input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.col-search__clear {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  line-height: 0;
+}
+.col-search__clear:hover {
+  background: var(--pill);
+  color: var(--navy);
+}
+
+/* Inline sort select: override the primitive's 100% width. */
+.col-sort {
+  width: auto;
+}
+.col-sort > select {
+  height: 34px;
+  padding-block: 0;
+  font-size: 13px;
+}
+
+.col-dir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.col-dir:hover {
+  background: var(--ground-soft);
+  color: var(--navy);
+}
+
+/* ---- Hairline rows (groups list · member list) -------------------------- */
+.col-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+
+.col-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 2px;
+  border-bottom: 1px solid var(--border);
+}
+.col-rows--tight .col-row {
+  padding: 9px 2px;
+}
+
+.col-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.col-row__link,
+.col-row__name {
+  font-size: 14px;
+  color: var(--navy);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.col-row__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.col-row__sub {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.col-row__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.col-row__count {
+  font-variant-numeric: tabular-nums;
+}
+
+.col-row__role {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.col-row__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  line-height: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.col-row__remove:hover {
+  background: var(--ground-soft);
+  color: var(--navy);
+}
+
+/* Text-only action (Delete · Remove from group · Make curator): a link, not a
+   button — destructive weight belongs in the confirmation, not the chrome. */
+.col-linkbtn {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.col-linkbtn:hover {
+  color: var(--navy);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- Collection card wrapper (adds a per-card action under the tile) ---- */
+.col-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.col-card__action {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ---- Micro-label + chips ------------------------------------------------ */
+.col-microlabel {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.col-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+.col-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--pill);
+  font-size: 12px;
+  color: var(--navy);
+  text-decoration: none;
+}
+.col-chip:hover {
+  background: var(--border);
+}
+
+/* ---- "Share with people" panel (collection detail) --------------------- */
+.col-people {
+  margin: 0 0 28px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.col-people__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.col-people__summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.col-people__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* ---- Add-row (share picker · add collection to group) ------------------ */
+.col-addrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.col-addrow__select {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.col-addrow__role {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+/* ---- Quiet notes + form feedback --------------------------------------- */
+.col-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.col-form__hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.col-form__ok {
+  margin: 0;
+  font-size: 13px;
+  color: var(--navy);
+}
+
 /* ---------------------------------------------------------------------------
  * Small screens
  * ------------------------------------------------------------------------ */
@@ -413,5 +760,23 @@
   }
   .col-sidebar__title {
     flex-basis: 100%;
+  }
+  /* The bucket list becomes a horizontal chip row above the results. */
+  .col-sidebar__nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .col-sidebar__link {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .col-sidebar__note {
+    flex-basis: 100%;
+    margin-top: 8px;
+  }
+  .col-search {
+    max-width: none;
   }
 }

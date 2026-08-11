@@ -94,6 +94,13 @@
   white-space: nowrap;
 }
 
+/* Wider pop for the grouped "Project profile" panel (three sub-facets). */
+.panelPopWide {
+  min-width: 320px;
+  max-width: 420px;
+  max-height: 460px;
+}
+
 .optionGroup {
   padding: 10px 10px 4px;
   font-size: 11px;
@@ -101,6 +108,19 @@
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+/* Long sub-lists (Project names) scroll inside their section so the
+   sub-headings below them stay reachable without a hunt. */
+.optionScroll {
+  max-height: 176px;
+  overflow-y: auto;
+}
+
+/* Hairline rule between grouped sub-facets — quiet, no heading box. */
+.groupDivider {
+  border-top: 1px solid var(--border);
+  margin: 6px 4px 0;
 }
 
 .emptyOptions {
@@ -216,16 +236,85 @@
   border-color: var(--pill);
 }
 
+/* Grid zoom — a compact 4-step segmented control (Bynder's zoom slider).
+   One hairline box, internal dividers, active step on the pill ground. */
+.zoomGroup {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--white);
+  margin-right: 2px;
+}
+
+.zoomStep {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 32px;
+  border: none;
+  border-left: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.zoomStep:first-child {
+  border-left: none;
+}
+.zoomStep:hover {
+  background: var(--ground-soft);
+  color: var(--text);
+}
+.zoomStepActive,
+.zoomStepActive:hover {
+  background: var(--pill);
+  color: var(--navy);
+}
+
 /* ---------------------------------------------------------------------------
  * Grid view — thumb cards (aspect ~3:2, format badge, filename caption)
  * ------------------------------------------------------------------------ */
+/*
+ * Tile size is URL state (?zoom=s|m|l|xl → data-zoom on this container).
+ * Only the track floor and the gutter change — the tile markup, aspect
+ * ratio, badge and caption are identical at every step.
+ */
 .grid {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 20px;
+  --tile-min: 240px;
+  --tile-gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(var(--tile-min), 1fr));
+  gap: var(--tile-gap);
+}
+
+.grid[data-zoom="s"] {
+  --tile-min: 164px;
+  --tile-gap: 14px;
+}
+.grid[data-zoom="m"] {
+  --tile-min: 240px;
+  --tile-gap: 20px;
+}
+.grid[data-zoom="l"] {
+  --tile-min: 330px;
+  --tile-gap: 24px;
+}
+.grid[data-zoom="xl"] {
+  --tile-min: 440px;
+  --tile-gap: 28px;
+}
+
+/* Captions shrink a touch at the smallest step so they stay one line. */
+.grid[data-zoom="s"] .caption {
+  font-size: 13px;
+  margin-top: 6px;
 }
 
 .cardLink {

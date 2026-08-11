@@ -17,7 +17,12 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { thumbUrl } from "@/lib/assets/format";
 import { useSelectedIds } from "@/lib/assets/batch";
-import { hrefWith, type RawSearchParams } from "@/lib/assets/search-params";
+import {
+  DEFAULT_ZOOM,
+  hrefWith,
+  type RawSearchParams,
+  type ZoomLevel,
+} from "@/lib/assets/search-params";
 import type { AssetRow } from "@/lib/assets/types";
 
 import { AssetThumb } from "./AssetThumb";
@@ -25,13 +30,22 @@ import { BatchBar, SelectCheckbox } from "./BatchBar";
 import styles from "./assets.module.css";
 import batchStyles from "./batch.module.css";
 
-export function AssetGrid({ items, sp }: { items: AssetRow[]; sp: RawSearchParams }) {
+export function AssetGrid({
+  items,
+  sp,
+  zoom = DEFAULT_ZOOM,
+}: {
+  items: AssetRow[];
+  sp: RawSearchParams;
+  /** ?zoom= tile size (Toolbar control). Drives grid-template-columns only. */
+  zoom?: ZoomLevel;
+}) {
   const selected = useSelectedIds();
   const anySelected = selected.size > 0;
 
   return (
     <>
-      <ul className={styles.grid}>
+      <ul className={styles.grid} data-zoom={zoom}>
         {items.map((asset) => {
           const isSelected = selected.has(asset.id);
           return (

@@ -25,6 +25,7 @@ import {
 } from "@/lib/dropzone/constants";
 import { ingestDropzoneSubmission } from "@/lib/dropzone/ingest";
 import { checkRateLimit, clientIpFrom } from "@/lib/dropzone/rate-limit";
+import { notifyInboxSubmission } from "@/lib/notifications/create";
 
 /** Multi-hundred-MB multiparts need the node runtime (Buffer + sharp). */
 export const runtime = "nodejs";
@@ -118,6 +119,14 @@ export async function POST(request: Request): Promise<NextResponse> {
       note: note === "" ? null : note,
       files: accepted,
     });
+
+    // GAP 9: tell the admins something is waiting in /inbox. Never let a
+    // notification failure turn a stored submission into a 500 for the guest.
+    try {
+      await notifyInboxSubmission({ guestName: name, count: result.saved.length });
+    } catch (err) {
+      console.warn("[/api/public/dropzone] notification failed:", err);
+    }
 
     return NextResponse.json({
       ok: true,

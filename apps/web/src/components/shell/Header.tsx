@@ -2,7 +2,7 @@
  * Portal header — Bynder parity (design-tokens.md "Shape & layout"):
  * white bar · KPS diamond logo left (links home) · Home/Assets/Collections nav
  * with active pill · centered search (plain GET form → /media?q=, works
- * without JS) · bell placeholder · user name + sign-out · navy "Upload media".
+ * without JS) · notification bell · user name + sign-out · navy "Upload media".
  *
  * Server component: reads the session via auth() (Auth.js v5, JWT strategy —
  * no DB round-trip) and hosts the sign-out server action. Active-nav state
@@ -12,9 +12,12 @@ import Link from "next/link";
 
 import { auth, signOut } from "@/auth";
 import { listCollectionOptions } from "@/lib/collections/queries";
+import { getNotificationFeed } from "@/lib/notifications/queries";
+import { EMPTY_FEED, type NotificationFeed } from "@/lib/notifications/types";
 
 import { Logo } from "./Logo";
 import { NavLinks } from "./NavLinks";
+import { NotificationBell } from "./NotificationBell";
 import { UploadModal } from "./UploadModal";
 import { UserMenu } from "./UserMenu";
 
@@ -25,11 +28,19 @@ export async function Header() {
   // Options for the upload modal's "add to collection" select. DB-down must
   // never break the header — the form degrades to no options.
   let collections: Array<{ id: string; name: string }> = [];
+  // Notification feed for the bell (own rows + broadcasts, unread count).
+  // Same rule: a DB hiccup renders an empty bell, never a broken header.
+  let notifications: NotificationFeed = EMPTY_FEED;
   if (user) {
     try {
       collections = await listCollectionOptions();
     } catch {
       /* DB starting/down — header still renders */
+    }
+    try {
+      notifications = await getNotificationFeed();
+    } catch {
+      /* DB starting/down — bell renders empty */
     }
   }
 
@@ -78,28 +89,14 @@ export async function Header() {
               />
             </form>
           </div>
-          {/* Notifications — placeholder until the notification center lands. */}
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Notifications (coming soon)"
-            title="Notifications (coming soon)"
-          >
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <path
-                d="M9 2.25a4.5 4.5 0 0 0-4.5 4.5c0 3.2-1 4.3-1.75 5.05a.5.5 0 0 0 .36.85h11.78a.5.5 0 0 0 .36-.85c-.75-.75-1.75-1.85-1.75-5.05A4.5 4.5 0 0 0 9 2.25Z"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M7.4 15a1.75 1.75 0 0 0 3.2 0"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
+          {/* Notification centre — signed-in only (anonymous share pages and
+              the dropzone have nothing to notify). */}
+          {user && (
+            <NotificationBell
+              initialItems={notifications.items}
+              initialUnread={notifications.unread}
+            />
+          )}
 
           {user ? (
             <UserMenu

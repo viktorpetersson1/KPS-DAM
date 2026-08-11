@@ -1,14 +1,20 @@
 "use client";
 
 /**
- * FilterBar — the faceted filter row (Tasks B1 + A1, Bynder parity).
+ * FilterBar — the faceted filter row (Tasks B1 + A1 + F, Bynder parity).
  *
  * One dropdown per facet (Company · Asset Type → Sub-Type cascading ·
- * Project · Campaign · Location · Year), plus the Task A1 additions:
- * Advanced (one grouped panel: Orientation · Added · File type · File size),
- * Color (swatch grid over the 12 fixed buckets — navy outline when active)
- * and Tags (multi-select with counts). "Saved filters" sits at the right end
- * of the bar (Bynder parity) — see SavedFilters.tsx.
+ * Project profile · Campaign · Terms of use · Location · Year), plus the
+ * Task A1 additions: Advanced (one grouped panel: Orientation · Added ·
+ * File type · File size), Color (swatch grid over the 12 fixed buckets —
+ * navy outline when active) and Tags (multi-select with counts). "Saved
+ * filters" sits at the right end of the bar — see SavedFilters.tsx.
+ *
+ * Task F, Bynder parity: "Project profile" is ONE dropdown holding three
+ * sub-facets under micro-label sub-headings — Project names (?project=),
+ * Client sector (?sector=) and Project value US$ (?valueband=) — exactly as
+ * Bynder groups them. Terms of use gets its own dropdown listing only
+ * "Seek permission", the single value Bynder surfaces.
  *
  * Checkbox multi-select with the count in a gray pill per option
  * (design-tokens.md "counts right-aligned in gray pills"). Zero-count
@@ -30,6 +36,7 @@ import { Badge } from "@/components/ui/Badge";
 import { COLOR_BUCKETS } from "@/lib/assets/color-buckets";
 import {
   ALL_FILTER_PARAM_KEYS,
+  TERMS_PRIMARY_VALUE,
   type FilterParamKey,
   type ExtendedAssetFilters,
   type ExtendedFacetCounts,
@@ -46,18 +53,41 @@ import { formatCount } from "@/lib/assets/format";
 import { SavedFilters } from "./SavedFilters";
 import styles from "./assets.module.css";
 
+/**
+ * Plain single-facet dropdowns, in bar order. `project` is absent on
+ * purpose: it lives inside the grouped "Project profile" panel below.
+ */
 const FACETS: { key: FacetParamKey; label: string }[] = [
   { key: "company", label: "Company" },
   { key: "type", label: "Asset Type" },
   { key: "subtype", label: "Asset Sub-Type" },
-  { key: "project", label: "Project" },
   { key: "campaign", label: "Campaign" },
   { key: "location", label: "Location" },
   { key: "year", label: "Year" },
 ];
 
-/** Chip ordering + labels for the A1 keys (chips follow the bar order). */
-const EXTRA_CHIP_KEYS: FilterParamKey[] = [
+/** The three sub-facets Bynder groups under "Project Profile". */
+const PROJECT_PROFILE_GROUPS: { key: FilterParamKey; heading: string }[] = [
+  { key: "project", heading: "Project names" },
+  { key: "sector", heading: "Client sector" },
+  { key: "valueband", heading: "Project value US$" },
+];
+
+/**
+ * Chip order — the bar's reading order, not the param-key order: the three
+ * project-profile keys stay adjacent, then terms, then the A1 dimensions.
+ */
+const CHIP_KEY_ORDER: FilterParamKey[] = [
+  "company",
+  "type",
+  "subtype",
+  "project",
+  "sector",
+  "valueband",
+  "campaign",
+  "terms",
+  "location",
+  "year",
   "orientation",
   "added",
   "filetype",
@@ -66,13 +96,23 @@ const EXTRA_CHIP_KEYS: FilterParamKey[] = [
   "tags",
 ];
 
-/** Which dropdown is open (the three A1 dropdowns join the facet keys). */
-type OpenKey = FacetParamKey | "advanced" | "color" | "tags";
+/** Which dropdown is open (the grouped/A1 panels join the facet keys). */
+type OpenKey = FacetParamKey | "projectProfile" | "terms" | "advanced" | "color" | "tags";
 
 function selectedValues(filters: ExtendedAssetFilters, key: FilterParamKey): string[] {
   if (key === "year") return filters.year.map(String);
   if (key === "added") return filters.added !== undefined ? [filters.added] : [];
   return filters[key];
+}
+
+/**
+ * Membership tests run case-insensitively. Enum/uuid facets are already
+ * canonical, but the free-text project-profile values arrive from the URL in
+ * whatever case the sharer typed ("?sector=banking %26 finance"), and their
+ * checkbox must still read as ticked against the "Banking & Finance" option.
+ */
+function lowerSet(vals: string[]): Set<string> {
+  return new Set(vals.map((v) => v.toLowerCase()));
 }
 
 export function FilterBar({
@@ -178,14 +218,14 @@ export function FilterBar({
 
   /* Active-filter chips (labels resolved from the facet lists). */
   const chips: { key: FilterParamKey; value: string; label: string }[] = [];
-  for (const key of [...FACETS.map((facet) => facet.key), ...EXTRA_CHIP_KEYS]) {
+  for (const key of CHIP_KEY_ORDER) {
     const options = facets[key];
     for (const value of selectedValues(filters, key)) {
-      chips.push({
-        key,
-        value,
-        label: options.find((o) => o.value === value)?.label ?? value,
-      });
+      // Exact first, then case-insensitive (free-text sector/valueband).
+      const hit =
+        options.find((o) => o.value === value) ??
+        options.find((o) => o.value.toLowerCase() === value.toLowerCase());
+      chips.push({ key, value, label: hit?.label ?? value });
     }
   }
   const hasActiveFilters = chips.length > 0 || filters.q !== undefined;
@@ -195,6 +235,7 @@ export function FilterBar({
     else toggleValue(chip.key, chip.value);
   }
 
+  /** `selected` is a LOWER-CASED set (see lowerSet). */
   function renderOption(
     key: FilterParamKey,
     option: FacetValue,
@@ -205,7 +246,7 @@ export function FilterBar({
       <label key={option.value} className={styles.optionRow}>
         <input
           type="checkbox"
-          checked={selected.has(option.value)}
+          checked={selected.has(option.value.toLowerCase())}
           onChange={() => onToggle(option.value)}
         />
         <span className={styles.optionLabel} title={option.label}>
@@ -219,10 +260,10 @@ export function FilterBar({
   const visibleFor =
     (selected: Set<string>) =>
     (option: FacetValue): boolean =>
-      option.count > 0 || selected.has(option.value);
+      option.count > 0 || selected.has(option.value.toLowerCase());
 
   function renderPanel(key: FacetParamKey) {
-    const selected = new Set(selectedValues(filters, key));
+    const selected = lowerSet(selectedValues(filters, key));
     const visible = visibleFor(selected);
 
     if (key === "subtype") {
@@ -282,7 +323,7 @@ export function FilterBar({
     return (
       <div className={styles.panelPop} role="group" aria-label="Advanced filters">
         {groups.map((group) => {
-          const selected = new Set(selectedValues(filters, group.key));
+          const selected = lowerSet(selectedValues(filters, group.key));
           const options = facets[group.key].filter(visibleFor(selected));
           if (options.length === 0) return null;
           return (
@@ -298,9 +339,72 @@ export function FilterBar({
     );
   }
 
+  /**
+   * Project profile — Bynder's grouped dropdown: Project names · Client
+   * sector · Project value US$ in one panel, each under its own micro-label
+   * with a hairline above. The (potentially long) project-name list scrolls
+   * inside its own section so the two sub-facets below stay reachable.
+   */
+  function renderProjectProfilePanel() {
+    const sections = PROJECT_PROFILE_GROUPS.map((group) => {
+      const selected = lowerSet(selectedValues(filters, group.key));
+      return {
+        ...group,
+        selected,
+        options: facets[group.key].filter(visibleFor(selected)),
+      };
+    });
+
+    return (
+      <div
+        className={`${styles.panelPop} ${styles.panelPopWide}`}
+        role="group"
+        aria-label="Project profile filters"
+      >
+        {sections.every((s) => s.options.length === 0) ? (
+          <p className={styles.emptyOptions}>No matching project values.</p>
+        ) : (
+          sections.map((section, i) => (
+            <div key={section.key}>
+              {i > 0 && <div className={styles.groupDivider} />}
+              <div className={styles.optionGroup}>{section.heading}</div>
+              {section.options.length === 0 ? (
+                <p className={styles.emptyOptions}>No matching values.</p>
+              ) : (
+                <div className={section.key === "project" ? styles.optionScroll : undefined}>
+                  {section.options.map((option) =>
+                    renderOption(section.key, option, section.selected),
+                  )}
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+    );
+  }
+
+  /**
+   * Terms of use — Bynder lists only "Seek permission" here, so that value
+   * always shows (even at count 0, unlike every other facet) and the
+   * complementary "Unrestricted" appears only when a hand-written URL
+   * selected it, keeping its chip removable.
+   */
+  function renderTermsPanel() {
+    const selected = lowerSet(filters.terms);
+    const options = facets.terms.filter(
+      (o) => o.value === TERMS_PRIMARY_VALUE || selected.has(o.value.toLowerCase()),
+    );
+    return (
+      <div className={styles.panelPop} role="group" aria-label="Terms of use options">
+        {options.map((option) => renderOption("terms", option, selected))}
+      </div>
+    );
+  }
+
   /** Color — swatch grid over the 12 buckets; active = navy outline. */
   function renderColorPanel() {
-    const selected = new Set<string>(filters.color);
+    const selected = lowerSet(filters.color);
     return (
       <div
         className={styles.panelPop}
@@ -318,7 +422,7 @@ export function FilterBar({
         >
           {facets.color.map((option) => {
             const bucket = COLOR_BUCKETS.find((b) => b.key === option.value);
-            const active = selected.has(option.value);
+            const active = selected.has(option.value.toLowerCase());
             const empty = option.count === 0 && !active;
             return (
               <button
@@ -353,7 +457,7 @@ export function FilterBar({
   }
 
   function renderTagsPanel() {
-    const selected = new Set(filters.tags);
+    const selected = lowerSet(filters.tags);
     const options = facets.tags.filter(visibleFor(selected));
     return (
       <div className={styles.panelPop} role="group" aria-label="Tag options">
@@ -374,7 +478,7 @@ export function FilterBar({
   ) {
     const isOpen = openKey === key;
     return (
-      <div className={styles.facet}>
+      <div key={key} className={styles.facet}>
         <button
           type="button"
           className={`${styles.facetBtn} ${
@@ -414,19 +518,39 @@ export function FilterBar({
     filters.filetype.length +
     filters.sizeband.length;
 
+  /* One badge for the whole grouped dropdown (all three sub-facets). */
+  const projectProfileCount =
+    filters.project.length + filters.sector.length + filters.valueband.length;
+
+  /** Bar order: the grouped Project profile sits where Project used to. */
+  const bar: ReactNode[] = [];
+  for (const facet of FACETS) {
+    if (facet.key === "campaign") {
+      bar.push(
+        dropdownButton(
+          "projectProfile",
+          "Project profile",
+          projectProfileCount,
+          renderProjectProfilePanel,
+        ),
+      );
+    }
+    bar.push(
+      dropdownButton(facet.key, facet.label, selectedValues(filters, facet.key).length, () =>
+        renderPanel(facet.key),
+      ),
+    );
+    if (facet.key === "campaign") {
+      bar.push(
+        dropdownButton("terms", "Terms of use", filters.terms.length, renderTermsPanel),
+      );
+    }
+  }
+
   return (
     <div ref={rootRef}>
       <div className={styles.filterBar}>
-        {FACETS.map((facet) => (
-          <div key={facet.key} style={{ display: "contents" }}>
-            {dropdownButton(
-              facet.key,
-              facet.label,
-              selectedValues(filters, facet.key).length,
-              () => renderPanel(facet.key),
-            )}
-          </div>
-        ))}
+        {bar}
 
         {dropdownButton("advanced", "Advanced", advancedCount, renderAdvancedPanel)}
         {dropdownButton("color", "Color", filters.color.length, renderColorPanel)}

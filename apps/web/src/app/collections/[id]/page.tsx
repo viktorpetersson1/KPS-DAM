@@ -6,6 +6,13 @@
  * ON mints a shares row (kind collection, 32-char base62 token) and shows
  * the copyable public /c/{token} URL; OFF revokes (sets revoked_at).
  * Viewers get the read-only view (no remove buttons, no publish panel).
+ *
+ * Task C (GAP 4) adds the INTERNAL sharing surface — "Share with people",
+ * writing collection_members — plus the group chips telling you which folders
+ * this collection is filed under. The two sharing models are deliberately
+ * adjacent and clearly distinguished in the copy:
+ *   Publish online   → anonymous /c/{token} link, anyone who has it
+ *   Share with people → named colleagues, signed in, viewer/curator role
  */
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -14,6 +21,7 @@ import { notFound } from "next/navigation";
 import { CollectionDownloadAllButton } from "@/components/assets/BatchBar";
 import { AssetThumbCard } from "@/components/collections/AssetThumbCard";
 import { CopyButton } from "@/components/collections/CopyButton";
+import { ShareWithPeople } from "@/components/collections/ShareWithPeople";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
@@ -23,7 +31,15 @@ import {
   removeAssetFromCollection,
   unpublishCollection,
 } from "@/lib/collections/actions";
-import { getCollectionDetail } from "@/lib/collections/queries";
+import { getCollectionAccess } from "@/lib/collections/authz";
+import {
+  getCollectionDetail,
+  listCollectionMembers,
+  listGroupsForCollection,
+  listShareCandidates,
+  type CollectionMemberRow,
+  type ShareCandidate,
+} from "@/lib/collections/queries";
 import { getIdentity } from "@/lib/collections/session";
 import { UUID_RE } from "@/lib/collections/share";
 
@@ -42,6 +58,17 @@ export default async function CollectionDetailPage({
 
   const isEditor = identity !== null && identity.role !== "viewer";
   const share = detail.activeShare;
+
+  /* Internal sharing (Task C): members + the people it can still go to.
+     `canManageMembers` is owner-or-admin — see lib/collections/authz.ts; the
+     server actions re-check it, this only decides what to render. */
+  const access = await getCollectionAccess(detail.id, identity);
+  const canManageMembers = access?.canManageMembers ?? false;
+  const members: CollectionMemberRow[] = await listCollectionMembers(detail.id);
+  const candidates: ShareCandidate[] = canManageMembers
+    ? await listShareCandidates(detail.id, detail.ownerId)
+    : [];
+  const groups = await listGroupsForCollection(detail.id);
 
   // Absolute share URL for the copy field (local dev: http://localhost:3000).
   let shareUrl: string | null = null;
@@ -68,6 +95,22 @@ export default async function CollectionDetailPage({
             {detail.ownerName ? ` · ${detail.ownerName}` : ""}
             {detail.description ? ` · ${detail.description}` : ""}
           </p>
+          {/* Which groups (folders) this collection is filed under — a
+              collection may sit in several, so these are chips, not a path. */}
+          {groups.length > 0 && (
+            <p className="col-chips">
+              <span className="col-microlabel">In groups</span>
+              {groups.map((group) => (
+                <Link
+                  key={group.id}
+                  className="col-chip"
+                  href={`/collections?view=groups&group=${group.id}`}
+                >
+                  {group.name}
+                </Link>
+              ))}
+            </p>
+          )}
         </div>
         {/* Task A2: batch zip download of every asset in the collection —
             same /api/download/zip endpoint + reason dialog as the asset bank. */}
@@ -122,6 +165,17 @@ export default async function CollectionDetailPage({
           </CardBody>
         </Card>
       )}
+
+      {/* Internal sharing (collection_members). Rendered for everyone — the
+          summary line is public knowledge inside the portal — but only a
+          manager gets the "Share with people" control, and every action in
+          lib/collections/sharing-actions.ts re-checks that server-side. */}
+      <ShareWithPeople
+        collectionId={detail.id}
+        canManage={canManageMembers}
+        members={members}
+        candidates={candidates}
+      />
 
       {detail.assets.length === 0 ? (
         <div className="col-empty">

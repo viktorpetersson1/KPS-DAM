@@ -140,7 +140,7 @@ export default async function MediaPage({
         ) : filters.view === "list" ? (
           <AssetListTable items={page.items} sp={sp} />
         ) : (
-          <AssetGrid items={page.items} sp={sp} />
+          <AssetGrid items={page.items} sp={sp} zoom={filters.zoom} />
         )}
 
         <Pagination sp={sp} page={page.page} pageCount={page.pageCount} />

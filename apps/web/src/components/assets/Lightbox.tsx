@@ -32,9 +32,12 @@ import {
 } from "@/lib/assets/public-links-actions";
 import type { AssetDetail } from "@/lib/assets/types";
 
+import { CropTool } from "./CropTool";
 import { DownloadOriginalDialog } from "./DownloadOriginalDialog";
+import { RelatedAssets } from "./RelatedAssets";
 import styles from "./assets.module.css";
 import batchStyles from "./batch.module.css";
+import lbStyles from "./lightbox.module.css";
 
 export function Lightbox({
   detail,
@@ -112,8 +115,22 @@ export function Lightbox({
     metaRows.push(["Updated", detail.updatedAtLabel]);
   }
 
+  /**
+   * Sibling deep-link: swap ?mediaId= while KEEPING the caller's filters.
+   * closeHref is the same /media URL with mediaId already stripped, so it is
+   * the right base — the related strip must not silently reset the result set
+   * the prev/next arrows walk.
+   */
+  function hrefForAsset(id: string): string {
+    const [path, query] = closeHref.split("?");
+    const params = new URLSearchParams(query ?? "");
+    params.set("mediaId", id);
+    return `${path}?${params.toString()}`;
+  }
+
   return (
     <div className={styles.lightbox} role="dialog" aria-modal="true" aria-label={detail.title}>
+      <div className={lbStyles.stageColumn}>
       <div
         className={styles.stage}
         onClick={(event) => {
@@ -185,6 +202,11 @@ export function Lightbox({
         )}
       </div>
 
+        {/* GAP 2 — ranked siblings (CLIP neighbours, then the metadata
+            ladder). Renders nothing when there is nothing related. */}
+        <RelatedAssets assetId={detail.id} hrefForAsset={hrefForAsset} />
+      </div>
+
       <aside className={styles.panel}>
         <h2 className={styles.lbTitle}>{detail.title}</h2>
         <div className={styles.lbFilename}>{detail.originalFilename}</div>
@@ -250,6 +272,19 @@ export function Lightbox({
             </li>
           ))}
         </ul>
+
+        {/* GAP 3 — crop / extend canvas. Images only: the route refuses any
+            other mime, so offering the control would be a dead end. */}
+        {detail.mime.startsWith("image/") && (
+          <>
+            <h3 className={styles.sectionHead}>Crop</h3>
+            <p className={lbStyles.toolHint}>
+              Cut a region out of the original, or extend the canvas with a
+              brand fill, and download it as JPG, PNG or WebP.
+            </p>
+            <CropTool assetId={detail.id} />
+          </>
+        )}
 
         <PublicLinkSection assetId={detail.id} title={detail.title} />
       </aside>
