@@ -122,12 +122,46 @@ const PROJECTS: RefCard[] = [
     image: "/brand/hero-3.jpg",
   },
   {
-    key: "people",
-    title: "People & events",
-    caption: "Portraits and company events",
-    tag: "3,112",
+    key: "hospitality",
+    title: "Hospitality & amenity",
+    caption: "Cafés, lounges and breakout",
+    tag: "Project Photography",
+    href: "/media?subtype=Project+Photography",
+    image: "/brand/hero-2.jpg",
+  },
+];
+
+const PEOPLE: RefCard[] = [
+  {
+    key: "staff",
+    title: "Staff photography",
+    caption: "Portraits & team photos",
+    tag: "761",
     href: "/media?subtype=Staff+Photography",
+    image: "/brand/card-people.webp",
+  },
+  {
+    key: "events",
+    title: "Company events",
+    caption: "Celebrations & campaigns",
+    tag: "2,351",
+    href: "/media?subtype=Event+Photography",
     image: "/brand/hero-5.jpg",
+  },
+  {
+    key: "site-teams",
+    title: "Site teams",
+    caption: "The people on our projects",
+    tag: "411",
+    href: "/media?subtype=Site+Staff+Photography",
+    image: "/brand/hero-3.jpg",
+  },
+  {
+    key: "kps-events",
+    title: "KPS events",
+    caption: "Talks, awards and community",
+    tag: "1,409",
+    href: "/media?subtype=KPS+Event",
   },
 ];
 
@@ -262,6 +296,16 @@ export default async function HomePage() {
           href="/media?type=Photography"
         />
         <RefRow items={PROJECTS} />
+      </section>
+
+      <section className="home-section" aria-labelledby="section-people">
+        <SectionHead
+          id="section-people"
+          title="People"
+          blurb="The teams behind the work — portraits, site teams and events."
+          href="/media?subtype=Staff+Photography"
+        />
+        <RefRow items={PEOPLE} />
       </section>
 
       {whatsNew.length > 0 && (

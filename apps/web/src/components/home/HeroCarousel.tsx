@@ -21,8 +21,6 @@ interface Slide {
   title: string;
   subtitle: string;
   cta?: { label: string; href: string };
-  /** Slide 1 renders the asset search box instead of a CTA button. */
-  withSearch?: boolean;
 }
 
 const SLIDES: Slide[] = [
@@ -32,7 +30,7 @@ const SLIDES: Slide[] = [
     title: "Welcome to our brand portal",
     subtitle:
       "Find, download and share KPS and Mart brand assets — photography, guidelines, templates, videos and more.",
-    withSearch: true,
+    cta: { label: "Go to all assets", href: "/media" },
   },
   {
     key: "purpose",
@@ -115,58 +113,14 @@ export function HeroCarousel() {
             {slide.kicker && <p className="hero-slide__kicker">{slide.kicker}</p>}
             <h1 className="hero__title">{slide.title}</h1>
             <p className="hero__subtitle">{slide.subtitle}</p>
-            {slide.withSearch ? (
-              <>
-                <form
-                  action="/media"
-                  method="get"
-                  className="search-box hero__search"
-                  role="search"
-                >
-                  <svg
-                    className="search-box__icon"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <circle cx="7" cy="7" r="5.25" stroke="currentColor" strokeWidth="1.5" />
-                    <path
-                      d="M11 11l3.5 3.5"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <input
-                    type="search"
-                    name="q"
-                    placeholder="Search or describe an asset"
-                    aria-label="Search assets"
-                    className="input search-box__input"
-                    autoComplete="off"
-                    tabIndex={index === active ? 0 : -1}
-                  />
-                </form>
-                <Link
-                  href="/media"
-                  className="btn--hero"
-                  tabIndex={index === active ? 0 : -1}
-                >
-                  Go to all assets
-                </Link>
-              </>
-            ) : (
-              slide.cta && (
-                <Link
-                  href={slide.cta.href}
-                  className="btn--hero"
-                  tabIndex={index === active ? 0 : -1}
-                >
-                  {slide.cta.label}
-                </Link>
-              )
+            {slide.cta && (
+              <Link
+                href={slide.cta.href}
+                className="btn--hero"
+                tabIndex={index === active ? 0 : -1}
+              >
+                {slide.cta.label}
+              </Link>
             )}
           </div>
         </div>
