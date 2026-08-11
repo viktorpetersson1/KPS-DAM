@@ -748,7 +748,7 @@ a {
    viewport. */
 .hero-carousel {
   position: relative;
-  height: clamp(380px, 46vh, 520px);
+  height: clamp(480px, 62vh, 720px);
   overflow: hidden;
   background: var(--navy);
 }
