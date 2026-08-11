@@ -1,176 +1,133 @@
 /**
- * Homepage — presentation landing, round 2 (Viktor, 2026-08-10):
+ * Homepage (Viktor, 2026-08-11 — running order settled in /mockup variant B):
  *
- *   1. Hero carousel — five rolling slides (kpsworld.com style): welcome +
- *      search, then purpose / identity / heritage / values over real
- *      project photography.
- *   2. Quick actions — upload, new collection, logo pack, guidelines,
- *      request-an-asset.
- *   3. "What's new?" — Netflix-style rail of the latest uploads (live DB
- *      query; on the real portal this feed runs ~1,800 uploads/year).
- *   4. Curated rails: Projects / Templates / Brand Guidelines / People —
- *      horizontal card rows, no dead whitespace on wide screens.
+ *   hero carousel (shortened) → action bar (search + 3 icon CTAs)
+ *   1. Brand guidelines      — reference cards
+ *   2. Templates and packs   — reference cards
+ *   3. Projects              — photo rail
+ *   4. What's new?           — live: latest uploads
+ *   5. Most downloaded       — live: top download_events (hidden when empty)
  *
- * Card links target /media label-filter URLs (stable across environments).
+ * Sections 1–3 are curated: they link into /media with label filters, which
+ * stay valid across environments (no hard-coded ids). Sections 4–5 read the
+ * database and degrade to nothing if it is unreachable — the page must never
+ * blank because of a feed.
  */
 import Link from "next/link";
 
+import { ActionBar } from "@/components/home/ActionBar";
 import { CardRow } from "@/components/home/CardRow";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
-import { QuickActions } from "@/components/home/QuickActions";
 import { queryTopDownloads, type TopDownloadItem } from "@/lib/analytics/queries";
 import { queryWhatsNew, type WhatsNewItem } from "@/lib/home/queries";
-import { cx } from "@/lib/design";
 
-interface SectionCard {
+interface RefCard {
   key: string;
   title: string;
   caption: string;
+  tag: string;
   href: string;
   image?: string;
-  brand?: "kps" | "mart";
 }
 
-interface HomeSection {
-  key: string;
-  title: string;
-  blurb: string;
-  cards: SectionCard[];
-}
+const GUIDELINES: RefCard[] = [
+  {
+    key: "kps-guidelines",
+    title: "KPS brand guidelines",
+    caption: "Bringing our brand to life",
+    tag: "PDF",
+    href: "/media?subtype=Brand+Guideline&company=KPS",
+    image: "/brand/hero-4.jpg",
+  },
+  {
+    key: "mart-guidelines",
+    title: "Mart® brand guidelines",
+    caption: "How to apply the Mart brand",
+    tag: "PDF",
+    href: "/media?subtype=Brand+Guideline&company=Mart",
+    image: "/brand/card-people.webp",
+  },
+  {
+    key: "logos",
+    title: "Logos & brand marks",
+    caption: "KPS and Mart, all formats",
+    tag: "Corporate Logo",
+    href: "/media?subtype=Corporate+Logo",
+  },
+  {
+    key: "devices",
+    title: "Colours & brand devices",
+    caption: "Palette and graphic elements",
+    tag: "Brand Device",
+    href: "/media?subtype=Brand+Device",
+  },
+];
 
-const SECTIONS: HomeSection[] = [
+const TEMPLATES: RefCard[] = [
   {
-    key: "projects",
-    title: "Projects",
-    blurb: "Completed fit-out photography, ready for tenders and case studies.",
-    cards: [
-      {
-        key: "project-photography",
-        title: "Project photography",
-        caption: "Interiors from delivered projects",
-        href: "/media?subtype=Project+Photography",
-        image: "/brand/card-projects.webp",
-      },
-      {
-        key: "all-photography",
-        title: "All photography",
-        caption: "The full photo library",
-        href: "/media?type=Photography",
-        image: "/brand/hero.jpg",
-      },
-      {
-        key: "site-progress",
-        title: "On-site & progress",
-        caption: "Site staff and progress shots",
-        href: "/media?subtype=Site+Staff+Photography",
-        image: "/brand/hero-3.jpg",
-      },
-      {
-        key: "skyline",
-        title: "Hospitality & amenity",
-        caption: "Cafés, lounges and breakout",
-        href: "/media?subtype=Project+Photography",
-        image: "/brand/hero-2.jpg",
-      },
-    ],
+    key: "powerpoint",
+    title: "PowerPoint",
+    caption: "Company profiles & decks",
+    tag: "Presentation",
+    href: "/media?type=Presentation",
+    image: "/brand/hero-2.jpg",
   },
   {
-    key: "templates",
-    title: "Templates",
-    blurb: "Approved documents to start from — never rebuild the basics.",
-    cards: [
-      {
-        key: "powerpoint",
-        title: "PowerPoint",
-        caption: "Company profiles & decks",
-        href: "/media?type=Presentation",
-        brand: "kps",
-      },
-      {
-        key: "documents",
-        title: "Word & documents",
-        caption: "Reports, proposals, forms",
-        href: "/media?type=Document",
-        brand: "kps",
-      },
-      {
-        key: "letterheads",
-        title: "Letterheads",
-        caption: "Official stationery",
-        href: "/media?subtype=Letterhead",
-        brand: "mart",
-      },
-      {
-        key: "screens",
-        title: "Screens & digital",
-        caption: "Office screens, banners",
-        href: "/media?subtype=Horizontal+Screen",
-        brand: "kps",
-      },
-    ],
+    key: "documents",
+    title: "Word & documents",
+    caption: "Reports, proposals, forms",
+    tag: "Document",
+    href: "/media?type=Document",
   },
   {
-    key: "guidelines",
-    title: "Brand Guidelines",
-    blurb: "How to apply the KPS and Mart brands — the source of truth.",
-    cards: [
-      {
-        key: "kps-guidelines",
-        title: "KPS brand guidelines",
-        caption: "Bringing our brand to life",
-        href: "/media?subtype=Brand+Guideline&company=KPS",
-        brand: "kps",
-      },
-      {
-        key: "mart-guidelines",
-        title: "Mart® brand guidelines",
-        caption: "How to apply the Mart brand",
-        href: "/media?subtype=Brand+Guideline&company=Mart",
-        brand: "mart",
-      },
-      {
-        key: "logos",
-        title: "Logos & brand elements",
-        caption: "Marks, devices and colours",
-        href: "/media?subtype=Corporate+Logo",
-        brand: "kps",
-      },
-      {
-        key: "devices",
-        title: "Brand devices",
-        caption: "Frames and graphic elements",
-        href: "/media?subtype=Brand+Device",
-        brand: "mart",
-      },
-    ],
+    key: "letterheads",
+    title: "Letterheads",
+    caption: "Official stationery",
+    tag: "Letterhead",
+    href: "/media?subtype=Letterhead",
+  },
+  {
+    key: "screens",
+    title: "Screens & digital",
+    caption: "Office screens, banners",
+    tag: "Horizontal Screen",
+    href: "/media?subtype=Horizontal+Screen",
+    image: "/brand/hero.jpg",
+  },
+];
+
+const PROJECTS: RefCard[] = [
+  {
+    key: "project-photography",
+    title: "Project photography",
+    caption: "Interiors from delivered projects",
+    tag: "6,306",
+    href: "/media?subtype=Project+Photography",
+    image: "/brand/card-projects.webp",
+  },
+  {
+    key: "all-photography",
+    title: "All photography",
+    caption: "The full photo library",
+    tag: "10,162",
+    href: "/media?type=Photography",
+    image: "/brand/hero.jpg",
+  },
+  {
+    key: "site-progress",
+    title: "On-site & progress",
+    caption: "Site staff and progress shots",
+    tag: "411",
+    href: "/media?subtype=Site+Staff+Photography",
+    image: "/brand/hero-3.jpg",
   },
   {
     key: "people",
-    title: "People",
-    blurb: "The teams behind the work — staff portraits and company events.",
-    cards: [
-      {
-        key: "staff",
-        title: "Staff photography",
-        caption: "Portraits & team photos",
-        href: "/media?subtype=Staff+Photography",
-        image: "/brand/card-people.webp",
-      },
-      {
-        key: "events",
-        title: "Events",
-        caption: "Company events & campaigns",
-        href: "/media?subtype=Event+Photography",
-        image: "/brand/hero-5.jpg",
-      },
-      {
-        key: "site-staff",
-        title: "Site teams",
-        caption: "The people on our projects",
-        href: "/media?subtype=Site+Staff+Photography",
-        brand: "kps",
-      },
-    ],
+    title: "People & events",
+    caption: "Portraits and company events",
+    tag: "3,112",
+    href: "/media?subtype=Staff+Photography",
+    image: "/brand/hero-5.jpg",
   },
 ];
 
@@ -178,20 +135,15 @@ async function loadWhatsNew(): Promise<WhatsNewItem[]> {
   try {
     return await queryWhatsNew(12);
   } catch {
-    return []; // DB down must never blank the homepage.
+    return [];
   }
 }
 
-/**
- * "Most downloaded" rail (Task B2): top downloaded assets, all time. Empty
- * when download_events has no rows yet — the section simply doesn't render
- * (same graceful no-DB fallback as What's new).
- */
 async function loadMostDownloaded(): Promise<TopDownloadItem[]> {
   try {
     return await queryTopDownloads(12);
   } catch {
-    return []; // DB down must never blank the homepage.
+    return [];
   }
 }
 
@@ -199,7 +151,6 @@ function formatDate(date: Date): string {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
-/** Short format label for the What's-new placeholder tiles. */
 const MIME_BADGES: Record<string, string> = {
   "image/jpeg": "JPG",
   "image/png": "PNG",
@@ -216,41 +167,114 @@ function formatBadge(mime: string, assetType: string): string {
   return MIME_BADGES[mime] ?? assetType.toUpperCase().slice(0, 5);
 }
 
+function SectionHead({
+  id,
+  title,
+  blurb,
+  link,
+  href,
+}: {
+  id: string;
+  title: string;
+  blurb: string;
+  link: string;
+  href: string;
+}) {
+  return (
+    <div className="container">
+      <div className="home-section__head">
+        <div>
+          <h2 id={id} className="section-title">
+            {title}
+          </h2>
+          <p className="home-section__blurb">{blurb}</p>
+        </div>
+        <Link href={href} className="section-link">
+          {link} →
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+/** Reference row (mockup variant B): 16:9 card, serif title over the image. */
+function RefRow({ items }: { items: RefCard[] }) {
+  return (
+    <div className="container container--row">
+      <CardRow>
+        {items.map((card) => (
+          <Link key={card.key} href={card.href} className="ref-card">
+            <span
+              className={`ref-card__media${card.image ? " ref-card__media--photo" : ""}`}
+              style={card.image ? { backgroundImage: `url(${card.image})` } : undefined}
+            >
+              <span className="ref-card__title">{card.title}</span>
+            </span>
+            <span className="ref-card__meta">
+              <span>{card.caption}</span>
+              <span className="ref-card__tag">{card.tag}</span>
+            </span>
+          </Link>
+        ))}
+      </CardRow>
+    </div>
+  );
+}
+
 export default async function HomePage() {
-  const [whatsNew, mostDownloaded] = await Promise.all([
-    loadWhatsNew(),
-    loadMostDownloaded(),
-  ]);
+  const [whatsNew, mostDownloaded] = await Promise.all([loadWhatsNew(), loadMostDownloaded()]);
 
   return (
     <main>
       <HeroCarousel />
-      <QuickActions />
+      <ActionBar />
+
+      <section className="home-section" aria-labelledby="section-guidelines">
+        <SectionHead
+          id="section-guidelines"
+          title="Brand guidelines"
+          blurb="How to apply the KPS and Mart brands — the source of truth."
+          link="All guidelines"
+          href="/media?subtype=Brand+Guideline"
+        />
+        <RefRow items={GUIDELINES} />
+      </section>
+
+      <section className="home-section" aria-labelledby="section-templates">
+        <SectionHead
+          id="section-templates"
+          title="Templates and packs"
+          blurb="Approved documents to start from — never rebuild the basics."
+          link="All templates"
+          href="/media?type=Document"
+        />
+        <RefRow items={TEMPLATES} />
+      </section>
+
+      <section className="home-section" aria-labelledby="section-projects">
+        <SectionHead
+          id="section-projects"
+          title="Projects"
+          blurb="Completed fit-out photography, ready for tenders and case studies."
+          link="All photography"
+          href="/media?type=Photography"
+        />
+        <RefRow items={PROJECTS} />
+      </section>
 
       {whatsNew.length > 0 && (
         <section className="home-section" aria-labelledby="section-whats-new">
-          <div className="container">
-            <div className="home-section__head">
-              <div>
-                <h2 id="section-whats-new" className="section-title">
-                  What&rsquo;s new?
-                </h2>
-                <p className="home-section__blurb">
-                  The latest photography, documents and brand assets as they land.
-                </p>
-              </div>
-            </div>
-          </div>
+          <SectionHead
+            id="section-whats-new"
+            title="What's new?"
+            blurb="The latest photography, documents and brand assets as they land."
+            link="Newest first"
+            href="/media?sort=added&dir=desc"
+          />
           <div className="container container--row">
             <CardRow>
               {whatsNew.map((item) => (
-                // Clean navy placeholder tiles (Viktor 2026-08-10) — real
-                // thumbnails return once live content replaces test data.
-                <Link
-                  key={item.id}
-                  href={`/media?mediaId=${item.id}`}
-                  className="asset-tile"
-                >
+                <Link key={item.id} href={`/media?mediaId=${item.id}`} className="asset-tile">
                   <span className="asset-tile__thumb asset-tile__thumb--placeholder">
                     <span className="asset-tile__format">
                       {formatBadge(item.mime, item.assetType)}
@@ -270,40 +294,28 @@ export default async function HomePage() {
 
       {mostDownloaded.length > 0 && (
         <section className="home-section" aria-labelledby="section-most-downloaded">
-          <div className="container">
-            <div className="home-section__head">
-              <div>
-                <h2 id="section-most-downloaded" className="section-title">
-                  Most downloaded
-                </h2>
-                <p className="home-section__blurb">
-                  What the team reaches for most — straight from the download log.
-                </p>
-              </div>
-            </div>
-          </div>
+          <SectionHead
+            id="section-most-downloaded"
+            title="Most downloaded"
+            blurb="What the team reaches for most often."
+            link="Usage report"
+            href="/admin/analytics"
+          />
           <div className="container container--row">
             <CardRow>
               {mostDownloaded.map((item) => (
-                // Same placeholder-tile treatment as What's new; the subtle
-                // hairline pill carries the rank for the top three.
                 <Link
                   key={item.assetId}
                   href={`/media?mediaId=${item.assetId}`}
                   className="asset-tile"
                 >
                   <span className="asset-tile__thumb asset-tile__thumb--placeholder">
-                    <span className="asset-tile__format">
-                      {formatBadge(item.mime, item.assetType)}
-                    </span>
-                    {item.rank <= 3 && (
-                      <span className="asset-tile__new">#{item.rank}</span>
-                    )}
+                    <span className="asset-tile__format">{item.ext}</span>
+                    {item.rank <= 3 && <span className="asset-tile__new">#{item.rank}</span>}
                   </span>
                   <span className="asset-tile__title">{item.title}</span>
                   <span className="asset-tile__meta">
-                    {item.subtypeLabel ?? item.assetType} · {item.downloads}{" "}
-                    {item.downloads === 1 ? "download" : "downloads"}
+                    {item.subtypeLabel ?? "Asset"} · {item.downloads} downloads
                   </span>
                 </Link>
               ))}
@@ -311,49 +323,6 @@ export default async function HomePage() {
           </div>
         </section>
       )}
-
-      {SECTIONS.map((section) => (
-        <section
-          key={section.key}
-          className="home-section"
-          aria-labelledby={`section-${section.key}`}
-        >
-          <div className="container">
-            <div className="home-section__head">
-              <div>
-                <h2 id={`section-${section.key}`} className="section-title">
-                  {section.title}
-                </h2>
-                <p className="home-section__blurb">{section.blurb}</p>
-              </div>
-            </div>
-          </div>
-          <div className="container container--row">
-            <CardRow>
-              {section.cards.map((card) => (
-                <Link key={card.key} href={card.href} className="link-card link-card--row">
-                  <span
-                    className={cx(
-                      "link-card__media",
-                      card.image && "link-card__media--photo",
-                      !card.image && card.brand === "mart" && "link-card__media--mart",
-                    )}
-                    style={
-                      card.image ? { backgroundImage: `url(${card.image})` } : undefined
-                    }
-                  >
-                    <span className="link-card__title">{card.title}</span>
-                  </span>
-                  <span className="link-card__meta">
-                    <span>{card.caption}</span>
-                    <span aria-hidden="true">→</span>
-                  </span>
-                </Link>
-              ))}
-            </CardRow>
-          </div>
-        </section>
-      ))}
     </main>
   );
 }

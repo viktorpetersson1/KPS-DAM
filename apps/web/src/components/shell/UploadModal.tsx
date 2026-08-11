@@ -9,11 +9,14 @@
  *
  * Native <dialog> for free focus-trap + Escape; backdrop click closes.
  */
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import { UploadForm } from "@/app/upload/UploadForm";
 
 import "@/components/collections/collections.css";
+
+/** Dispatch this on `window` to open the uploader from anywhere. */
+export const OPEN_UPLOAD_EVENT = "kps:open-upload";
 
 export interface UploadModalProps {
   collections: Array<{ id: string; name: string }>;
@@ -26,6 +29,15 @@ export function UploadModal({ collections, canUpload }: UploadModalProps) {
 
   const open = useCallback(() => dialogRef.current?.showModal(), []);
   const close = useCallback(() => dialogRef.current?.close(), []);
+
+  // Any surface can open the uploader without prop-drilling through the tree:
+  // window.dispatchEvent(new Event(OPEN_UPLOAD_EVENT)). The homepage action
+  // bar uses this; the header button calls open() directly.
+  useEffect(() => {
+    const onOpen = () => dialogRef.current?.showModal();
+    window.addEventListener(OPEN_UPLOAD_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_UPLOAD_EVENT, onOpen);
+  }, []);
 
   const onBackdropClick = useCallback((event: React.MouseEvent<HTMLDialogElement>) => {
     // A click on the <dialog> element itself (not its children) = backdrop.

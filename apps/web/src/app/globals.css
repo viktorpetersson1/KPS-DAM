@@ -743,11 +743,12 @@ a {
 /* ---------------------------------------------------------------------------
  * Hero carousel — five rolling slides, kpsworld.com style
  * ------------------------------------------------------------------------ */
-/* Banner + quick actions together fill the first viewport (Viktor):
-   100vh minus header (~64px) and the quick-actions strip (~88px). */
+/* Shortened banner (Viktor 2026-08-11): the reference sections now sit high
+   on the page, so the hero gives back vertical space instead of filling the
+   viewport. */
 .hero-carousel {
   position: relative;
-  height: clamp(520px, calc(100vh - 152px), 860px);
+  height: clamp(380px, 46vh, 520px);
   overflow: hidden;
   background: var(--navy);
 }
@@ -906,10 +907,146 @@ a {
 }
 
 /* ---------------------------------------------------------------------------
- * Quick actions strip
+ * Homepage action bar — search + three icon-only CTAs
  * ------------------------------------------------------------------------ */
-.quick-actions {
+.action-bar {
   background: var(--white);
+  border-bottom: 1px solid var(--border);
+}
+
+.action-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+.action-bar__search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.action-bar__search .search-box__input {
+  height: 46px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  border-radius: 999px;
+  background: var(--ground-soft);
+  border-color: transparent;
+  font-size: 15px;
+}
+
+.action-bar__search .search-box__input:focus {
+  background: var(--white);
+  border-color: var(--navy);
+}
+
+.action-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* Icon-only CTA: label lives in aria-label + title (see ActionBar.tsx). */
+.action-fab {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--navy);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.action-fab:hover {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--white);
+}
+
+/* ---------------------------------------------------------------------------
+ * Reference cards (Brand guidelines · Templates · Projects)
+ * ------------------------------------------------------------------------ */
+.section-link {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+  text-decoration: none;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 2px;
+  transition: border-color 0.15s ease;
+}
+
+.section-link:hover {
+  border-color: var(--navy);
+}
+
+.ref-card {
+  flex: 0 0 300px;
+  min-width: 300px;
+  max-width: 300px;
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.ref-card__media {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 16 / 9;
+  padding: 14px;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  background: linear-gradient(150deg, #26334b 0%, #212c40 100%);
+  background-size: cover;
+  background-position: center;
+  transition: border-color 0.15s ease;
+}
+
+.ref-card__media--photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(33, 44, 64, 0) 40%, rgba(24, 34, 54, 0.78) 100%);
+}
+
+.ref-card:hover .ref-card__media {
+  border-color: var(--navy);
+}
+
+.ref-card__title {
+  position: relative;
+  z-index: 1;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--white);
+}
+
+.ref-card__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.ref-card__tag {
+  flex-shrink: 0;
+  font-size: 11px;
+  letter-spacing: 0.06em;
 }
 
 .quick-actions__row {
