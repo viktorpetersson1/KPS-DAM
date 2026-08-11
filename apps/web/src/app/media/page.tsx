@@ -19,7 +19,6 @@ import { AssetListTable } from "@/components/assets/AssetListTable";
 import { FilterBar } from "@/components/assets/FilterBar";
 import { Lightbox } from "@/components/assets/Lightbox";
 import { Pagination } from "@/components/assets/Pagination";
-import { SmartSearchToggle } from "@/components/assets/SmartSearchToggle";
 import { Toolbar } from "@/components/assets/Toolbar";
 import { Card } from "@/components/ui/Card";
 import {
@@ -28,7 +27,7 @@ import {
   queryFacetCounts,
   resolveAssetFilters,
 } from "@/lib/assets/queries";
-import { semanticAssetPage } from "@/lib/assets/semantic";
+import { hybridAssetPage } from "@/lib/assets/semantic";
 import { listSavedFilters } from "@/lib/assets/saved-filters-actions";
 import {
   hrefWith,
@@ -57,37 +56,21 @@ export default async function MediaPage({
   // resolveAssetFilters maps them to row uuids (DB) before anything queries.
   let filters = parseAssetSearchParams(sp);
 
-  // Task B1 smart search: ?smart=1 (SmartSearchToggle) + q → CLIP semantic
-  // ranking instead of tsvector. Kept out of parseAssetSearchParams — that
-  // contract file belongs to the filter-bar zone.
-  const rawSmart = Array.isArray(sp.smart) ? sp.smart[0] : sp.smart;
-  const smart = rawSmart === "1";
-
   let page: AssetPage | null = null;
   let facets: ExtendedFacetCounts | null = null;
   let detail: AssetDetail | null = null;
   let dbDown = false;
   try {
     filters = await resolveAssetFilters(filters);
-    if (smart && filters.q !== undefined) {
-      // Semantic ranking ∩ facet filters. Facet counts drop q (the semantic
-      // pool is rank-based, not a WHERE the counts could share); null =
-      // embeddings/extension unavailable → classic search takes over.
-      const [smartPage, smartFacets] = await Promise.all([
-        semanticAssetPage(filters),
-        queryFacetCounts({ ...filters, q: undefined }),
-      ]);
-      if (smartPage !== null) {
-        page = smartPage;
-        facets = smartFacets;
-      }
-    }
-    if (page === null || facets === null) {
-      [page, facets] = await Promise.all([
-        queryAssetPage(filters),
-        queryFacetCounts(filters),
-      ]);
-    }
+    // ONE search box (Viktor 2026-08-11): every query runs hybrid keyword +
+    // semantic — keyword hits first, then visually-similar images the words
+    // never matched. Degrades to pure keyword when embeddings are absent.
+    // Facet counts drop q: the semantic half is rank-based, not a WHERE the
+    // counts could share, so counting with q would understate options.
+    [page, facets] = await Promise.all([
+      hybridAssetPage(filters),
+      queryFacetCounts(filters.q !== undefined ? { ...filters, q: undefined } : filters),
+    ]);
     if (filters.mediaId !== undefined) {
       detail = await queryAssetDetail(filters.mediaId);
     }
@@ -142,7 +125,6 @@ export default async function MediaPage({
       </div>
 
       <div className="container">
-        <SmartSearchToggle active={smart} />
         <Toolbar total={page.total} filters={filters} />
 
         {page.items.length === 0 ? (

@@ -35,6 +35,7 @@ import path from "node:path";
 import { withDbRetry } from "../db";
 import type { ColorBucketKey } from "./color-buckets";
 import { extBadge } from "./format";
+import { queryAssetPage, queryMatchingIds } from "./queries";
 import {
   ADDED_WINDOW_DAYS,
   FILETYPE_TO_MIMES,
@@ -62,6 +63,15 @@ const SEMANTIC_POOL = 120;
  * permissive — ordering does the real work, this only trims degenerates.
  */
 const MAX_DISTANCE = 0.9;
+
+/**
+ * Hybrid-mode tail limits. In the single merged search box the semantic half
+ * only ADDS to keyword hits, so it must be conservative: a strict distance
+ * ceiling plus a hard cap, or every query returns "45 assets" and the count
+ * conveys nothing. Tuned on the local corpus — revisit on the full 12k bank.
+ */
+const HYBRID_MAX_DISTANCE = 0.78;
+const HYBRID_TAIL = 24;
 
 /* ------------------------------------------------------------------------- */
 /*  Text encoder singleton                                                   */
@@ -117,6 +127,7 @@ function getTextEncoder(): Promise<TextEncoder> {
 export async function semanticSearch(
   query: string,
   limit = SEMANTIC_POOL,
+  maxDistance = MAX_DISTANCE,
 ): Promise<string[] | null> {
   let vec: number[];
   try {
@@ -143,7 +154,7 @@ export async function semanticSearch(
         .orderBy(sql`distance`)
         .limit(limit),
     );
-    const kept = rows.filter((r) => r.distance <= MAX_DISTANCE).map((r) => r.assetId);
+    const kept = rows.filter((r) => r.distance <= maxDistance).map((r) => r.assetId);
     return kept.length > 0 ? kept : rows.length > 0 ? [] : null;
   } catch (error) {
     // 42P01 undefined_table / 42704 undefined_object (vector type) etc. —
@@ -292,6 +303,112 @@ export async function semanticAssetPage(f: ExtendedAssetFilters): Promise<AssetP
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(f.page, pageCount);
   const items = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((r) => ({
+    id: r.id,
+    title: r.title,
+    originalFilename: r.originalFilename,
+    assetType: r.assetType,
+    ext: extBadge(r.originalFilename, r.mime),
+    mime: r.mime,
+    bytes: r.bytes,
+    width: r.width,
+    height: r.height,
+    year: r.year,
+    projectName: r.projectName,
+    subtypeLabel: r.subtypeLabel,
+    uploadedAt: r.uploadedAt.toISOString(),
+  }));
+
+  return { items, total, page, pageCount, pageSize: PAGE_SIZE };
+}
+
+/* ------------------------------------------------------------------------- */
+/*  Hybrid search — the ONE search box                                       */
+/* ------------------------------------------------------------------------- */
+
+/**
+ * Hybrid keyword + semantic search (Viktor, 2026-08-11: one search box, not
+ * two — the main search IS the smart search).
+ *
+ * Ordering is deliberate and matches what people expect when they type:
+ *   1. keyword hits first, in relevance order — typing a filename
+ *      ("2P0A2927") or a tag ("letterhead") must return that exact thing;
+ *   2. then semantically-similar images the words never matched — typing
+ *      "open plan office with plants" finds the photo whose filename is a
+ *      camera serial.
+ * Dedup keeps an asset at its keyword position if it appears in both.
+ *
+ * Falls back to pure keyword results whenever semantic search is unavailable
+ * (no pgvector / no embeddings / encoder offline) — never throws, never 500s.
+ * Non-image assets have no embeddings by definition, so documents and videos
+ * are always found by the keyword half.
+ */
+export async function hybridAssetPage(f: ExtendedAssetFilters): Promise<AssetPage> {
+  if (f.q === undefined || f.q.trim() === "") {
+    return queryAssetPage(f);
+  }
+
+  // Both halves in parallel; the semantic half is best-effort.
+  // The tail is deliberately strict (see HYBRID_* above): in one merged box a
+  // permissive threshold appends nearly the whole bank to every query and the
+  // result count stops meaning anything.
+  const [keywordIds, rankedIds] = await Promise.all([
+    queryMatchingIds(f),
+    semanticSearch(f.q, HYBRID_TAIL, HYBRID_MAX_DISTANCE).catch(() => null),
+  ]);
+
+  // Semantic ids must still respect the active facet filters (the vector
+  // search itself is facet-blind), and must exclude non-active assets.
+  let semanticIds: string[] = [];
+  if (rankedIds !== null && rankedIds.length > 0) {
+    const allowed = await withDbRetry(() =>
+      getDb()
+        .select({ id: assets.id })
+        .from(assets)
+        .where(and(inArray(assets.id, rankedIds), ...facetConditions(f))),
+    );
+    const allowedSet = new Set(allowed.map((r) => r.id));
+    semanticIds = rankedIds.filter((id) => allowedSet.has(id));
+  }
+
+  const seen = new Set(keywordIds);
+  const union = [...keywordIds, ...semanticIds.filter((id) => !seen.has(id))];
+
+  const total = union.length;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(f.page, pageCount);
+  const pageIds = union.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  if (pageIds.length === 0) {
+    return { items: [], total: 0, page: 1, pageCount: 1, pageSize: PAGE_SIZE };
+  }
+
+  const rows = await withDbRetry(() =>
+    getDb()
+      .select({
+        id: assets.id,
+        title: assets.title,
+        originalFilename: assets.originalFilename,
+        assetType: assets.assetType,
+        mime: assets.mime,
+        bytes: assets.bytes,
+        width: assets.width,
+        height: assets.height,
+        year: assets.year,
+        uploadedAt: assets.uploadedAt,
+        projectName: projects.name,
+        subtypeLabel: assetSubtypes.label,
+      })
+      .from(assets)
+      .leftJoin(projects, eq(assets.projectId, projects.id))
+      .leftJoin(assetSubtypes, eq(assets.subtypeId, assetSubtypes.id))
+      .where(inArray(assets.id, pageIds)),
+  );
+
+  // SQL IN() has no order — re-impose the union ranking.
+  const rankOf = new Map(pageIds.map((id, i) => [id, i]));
+  rows.sort((a, b) => (rankOf.get(a.id) ?? 0) - (rankOf.get(b.id) ?? 0));
+
+  const items = rows.map((r) => ({
     id: r.id,
     title: r.title,
     originalFilename: r.originalFilename,

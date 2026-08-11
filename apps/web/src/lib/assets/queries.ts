@@ -306,6 +306,33 @@ function whereFor(f: AssetFilters, exclude?: FacetDim): SQL {
 /*  Page query                                                               */
 /* ------------------------------------------------------------------------- */
 
+/**
+ * Keyword-matching asset ids in relevance order, unpaginated (capped).
+ * Exists for hybrid search (lib/assets/semantic.ts): the union of keyword and
+ * semantic hits must be built from the FULL keyword id list, not one page, or
+ * pagination of the merged list is wrong. Reuses whereFor so keyword matching
+ * and facet filtering can never drift between the two paths.
+ */
+export async function queryMatchingIds(f: AssetFilters, cap = 500): Promise<string[]> {
+  const orderBy: SQL[] =
+    f.q !== undefined
+      ? [
+          sql`ts_rank_cd(${assets.searchTsv}, websearch_to_tsquery('english', ${f.q})) DESC`,
+          desc(assets.uploadedAt),
+        ]
+      : [desc(assets.uploadedAt)];
+
+  const rows = await withDbRetry(() =>
+    getDb()
+      .select({ id: assets.id })
+      .from(assets)
+      .where(whereFor(f))
+      .orderBy(...orderBy)
+      .limit(cap),
+  );
+  return rows.map((r) => r.id);
+}
+
 export async function queryAssetPage(f: AssetFilters): Promise<AssetPage> {
   const where = whereFor(f);
 

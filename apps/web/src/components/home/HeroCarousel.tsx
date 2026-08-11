@@ -142,7 +142,7 @@ export function HeroCarousel() {
                   <input
                     type="search"
                     name="q"
-                    placeholder="Search assets"
+                    placeholder="Search or describe an asset"
                     aria-label="Search assets"
                     className="input search-box__input"
                     autoComplete="off"
