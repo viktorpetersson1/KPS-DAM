@@ -167,17 +167,20 @@ function formatBadge(mime: string, assetType: string): string {
   return MIME_BADGES[mime] ?? assetType.toUpperCase().slice(0, 5);
 }
 
+/**
+ * Section header. The heading itself is the link to the full set (Viktor
+ * 2026-08-11) — the separate right-hand "All guidelines →" links are gone;
+ * one target per section, no duplicate affordance.
+ */
 function SectionHead({
   id,
   title,
   blurb,
-  link,
   href,
 }: {
   id: string;
   title: string;
   blurb: string;
-  link: string;
   href: string;
 }) {
   return (
@@ -185,13 +188,15 @@ function SectionHead({
       <div className="home-section__head">
         <div>
           <h2 id={id} className="section-title">
-            {title}
+            <Link href={href} className="section-title__link">
+              {title}
+              <span className="section-title__arrow" aria-hidden="true">
+                →
+              </span>
+            </Link>
           </h2>
           <p className="home-section__blurb">{blurb}</p>
         </div>
-        <Link href={href} className="section-link">
-          {link} →
-        </Link>
       </div>
     </div>
   );
@@ -234,7 +239,6 @@ export default async function HomePage() {
           id="section-guidelines"
           title="Brand guidelines"
           blurb="How to apply the KPS and Mart brands — the source of truth."
-          link="All guidelines"
           href="/media?subtype=Brand+Guideline"
         />
         <RefRow items={GUIDELINES} />
@@ -245,7 +249,6 @@ export default async function HomePage() {
           id="section-templates"
           title="Templates and packs"
           blurb="Approved documents to start from — never rebuild the basics."
-          link="All templates"
           href="/media?type=Document"
         />
         <RefRow items={TEMPLATES} />
@@ -256,7 +259,6 @@ export default async function HomePage() {
           id="section-projects"
           title="Projects"
           blurb="Completed fit-out photography, ready for tenders and case studies."
-          link="All photography"
           href="/media?type=Photography"
         />
         <RefRow items={PROJECTS} />
@@ -268,7 +270,6 @@ export default async function HomePage() {
             id="section-whats-new"
             title="What's new?"
             blurb="The latest photography, documents and brand assets as they land."
-            link="Newest first"
             href="/media?sort=added&dir=desc"
           />
           <div className="container container--row">
@@ -298,7 +299,6 @@ export default async function HomePage() {
             id="section-most-downloaded"
             title="Most downloaded"
             blurb="What the team reaches for most often."
-            link="Usage report"
             href="/admin/analytics"
           />
           <div className="container container--row">
