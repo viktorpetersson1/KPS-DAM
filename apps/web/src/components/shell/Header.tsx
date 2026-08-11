@@ -11,14 +11,27 @@
 import Link from "next/link";
 
 import { auth, signOut } from "@/auth";
+import { listCollectionOptions } from "@/lib/collections/queries";
 
 import { Logo } from "./Logo";
 import { NavLinks } from "./NavLinks";
+import { UploadModal } from "./UploadModal";
 import { UserMenu } from "./UserMenu";
 
 export async function Header() {
   const session = await auth();
   const user = session?.user;
+
+  // Options for the upload modal's "add to collection" select. DB-down must
+  // never break the header — the form degrades to no options.
+  let collections: Array<{ id: string; name: string }> = [];
+  if (user) {
+    try {
+      collections = await listCollectionOptions();
+    } catch {
+      /* DB starting/down — header still renders */
+    }
+  }
 
   return (
     <header className="site-header">
@@ -31,40 +44,40 @@ export async function Header() {
           <Logo />
         </Link>
 
+        {/* Centred segmented toggle (absolute centre — see globals.css) */}
         <NavLinks />
 
-        {/* Global search: native GET form so the header needs no JS. The
-            /media grid (asset-bank zone) reads ?q= as its search param. */}
-        <div className="header-search" role="search">
-          <form action="/media" method="get" className="search-box">
-            <svg
-              className="search-box__icon"
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="none"
-              aria-hidden="true"
-            >
-              <circle cx="7" cy="7" r="5.25" stroke="currentColor" strokeWidth="1.5" />
-              <path
-                d="M11 11l3.5 3.5"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
-            <input
-              type="search"
-              name="q"
-              placeholder="Search assets"
-              aria-label="Search assets"
-              className="input search-box__input"
-              autoComplete="off"
-            />
-          </form>
-        </div>
-
         <div className="site-header__actions">
+          {/* Global search — right-aligned (Viktor 2026-08-10). Native GET
+              form so the header needs no JS; /media reads ?q=. */}
+          <div className="header-search" role="search">
+            <form action="/media" method="get" className="search-box">
+              <svg
+                className="search-box__icon"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <circle cx="7" cy="7" r="5.25" stroke="currentColor" strokeWidth="1.5" />
+                <path
+                  d="M11 11l3.5 3.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <input
+                type="search"
+                name="q"
+                placeholder="Search assets"
+                aria-label="Search assets"
+                className="input search-box__input"
+                autoComplete="off"
+              />
+            </form>
+          </div>
           {/* Notifications — placeholder until the notification center lands. */}
           <button
             type="button"
@@ -105,29 +118,11 @@ export async function Header() {
             </Link>
           )}
 
-          {/* Round upload CTA (Viktor 2026-08-10): icon-only, navy circle */}
-          <Link
-            href="/upload"
-            className="header-fab"
-            aria-label="Upload media"
-            title="Upload media"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M12 16V5m0 0 4.5 4.5M12 5 7.5 9.5"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M4.5 15.5v2.75c0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25V15.5"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-            </svg>
-          </Link>
+          {/* Round upload CTA → opens the centred upload modal (no nav) */}
+          <UploadModal
+            collections={collections}
+            canUpload={(user?.role ?? "viewer") !== "viewer"}
+          />
         </div>
       </div>
     </header>

@@ -405,53 +405,42 @@ a {
   line-height: 1;
 }
 
-/* Primary nav — crisp underline language (kpsworld-style) instead of gray
-   pill blobs; clear air between the brand lockup and the first item. */
+/* Primary nav — clean segmented toggle, true-centred in the header
+   (Viktor 2026-08-10): one bordered pill track, active page = navy segment. */
 .site-nav {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
-  gap: clamp(18px, 2.2vw, 30px);
-  margin-left: clamp(16px, 3vw, 44px);
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--ground-soft);
 }
 
 .nav-link {
-  position: relative;
   font-family: var(--sans);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--muted);
   text-decoration: none;
-  padding: 6px 0;
-  transition: color 0.18s ease;
-}
-
-.nav-link::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--navy);
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 0.22s ease;
+  padding: 7px 20px;
+  border-radius: 999px;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .nav-link:hover {
   color: var(--navy);
+  background: rgba(255, 255, 255, 0.85);
 }
 
-.nav-link:hover::after {
-  transform: scaleX(0.55); /* hint of the underline on hover… */
-}
-
-.nav-link--active {
-  color: var(--navy);
-}
-
-.nav-link--active::after {
-  transform: scaleX(1); /* …full underline when you're on the page */
+.nav-link--active,
+.nav-link--active:hover {
+  color: var(--white);
+  background: var(--navy);
 }
 
 /* Round navy header buttons (upload CTA + user menu) */
@@ -555,17 +544,10 @@ a {
   background: var(--ground-soft);
 }
 
-/* True-center the search in the header bar: the flex slot between nav and
-   actions is asymmetric (logo+nav wider than the action buttons), which used
-   to push the box ~90px right of the page centreline. Absolute centring pins
-   it to the header's actual middle; width backs off on narrow viewports so it
-   never collides with nav or actions. Height matches the 42px round buttons. */
+/* Search lives right-aligned in the actions cluster (Viktor 2026-08-10);
+   compact, height matched to the 42px round buttons. */
 .header-search {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: clamp(260px, 34vw, 480px);
+  width: clamp(190px, 21vw, 300px);
 }
 
 .search-box {
@@ -577,6 +559,69 @@ a {
   height: 42px;
   padding-top: 10px;
   padding-bottom: 10px;
+  border-radius: 999px; /* pill search to match the toggle + fabs */
+  background: var(--ground-soft);
+  border-color: transparent;
+}
+
+.header-search .search-box__input:focus {
+  background: var(--white);
+}
+
+/* ---------------------------------------------------------------------------
+ * Upload modal (header CTA opens this instead of navigating)
+ * ------------------------------------------------------------------------ */
+.upload-modal {
+  border: none;
+  border-radius: 12px;
+  padding: 0;
+  width: min(560px, calc(100vw - 48px));
+  box-shadow: 0 24px 80px rgba(12, 17, 27, 0.35);
+}
+
+.upload-modal::backdrop {
+  background: rgba(12, 17, 27, 0.45);
+}
+
+.upload-modal__inner {
+  padding: 22px 26px 26px;
+}
+
+.upload-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.upload-modal__title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--navy);
+}
+
+.upload-modal__close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 999px;
+  background: var(--ground-soft);
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.upload-modal__close:hover {
+  background: var(--pill);
+}
+
+.upload-modal__notice {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
 }
 
 .search-box__icon {
@@ -1183,10 +1228,13 @@ a {
   .site-header__inner {
     gap: 12px;
   }
-  .header-search {
-    /* narrow viewports: back to in-flow, full-width on its own row */
+  .site-nav {
+    /* narrow viewports: toggle back in-flow */
     position: static;
     transform: none;
+  }
+  .header-search {
+    /* narrow viewports: full-width on its own row */
     width: 100%;
     order: 10;
     flex-basis: 100%;

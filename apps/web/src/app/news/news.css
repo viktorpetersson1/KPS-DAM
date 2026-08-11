@@ -1,0 +1,283 @@
+/**
+ * /news — portal news styles (Task A3). Prefixed nw- to stay collision-free.
+ * House card style: white cards, subtle borders, 5px radius, serif display
+ * titles, small-caps letterspaced micro-labels (design-tokens.md).
+ */
+
+.nw-page {
+  padding-block: 36px 72px;
+}
+
+.nw-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.nw-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 32px;
+  font-weight: 400;
+  color: var(--navy);
+}
+
+/* Small-caps letterspaced micro-label. */
+.nw-kicker {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.nw-empty {
+  padding: 64px 24px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+
+/* --------------------------------------------------------------------------
+ * Index cards
+ * ------------------------------------------------------------------------ */
+.nw-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.nw-card {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+.nw-card:hover {
+  border-color: var(--navy);
+}
+
+.nw-card__media {
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(150deg, #26334b 0%, #3a4a6b 100%);
+  background-size: cover;
+  background-position: center;
+}
+
+.nw-card__body {
+  padding: 16px 18px 18px;
+}
+
+.nw-card__title {
+  margin: 6px 0 8px;
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--navy);
+}
+
+.nw-card__excerpt {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+ * Article
+ * ------------------------------------------------------------------------ */
+.nw-article {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.nw-article__hero {
+  aspect-ratio: 21 / 9;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--ground-soft);
+  background-size: cover;
+  background-position: center;
+  margin-bottom: 28px;
+}
+
+.nw-article__title {
+  margin: 8px 0 24px;
+  font-family: var(--serif);
+  font-size: 38px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--navy);
+}
+
+.nw-article__body p {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--text);
+}
+
+.nw-article__body h2 {
+  margin: 30px 0 12px;
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--navy);
+}
+
+.nw-back {
+  display: inline-block;
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.nw-back:hover {
+  color: var(--navy);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+ * Admin
+ * ------------------------------------------------------------------------ */
+.nw-admin {
+  display: grid;
+  grid-template-columns: minmax(320px, 1fr) minmax(380px, 520px);
+  gap: 32px;
+  align-items: start;
+}
+
+.nw-admin__list {
+  display: grid;
+  gap: 10px;
+}
+
+.nw-admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+}
+
+.nw-admin-row__info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nw-admin-row__title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--navy);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nw-admin-row__meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.nw-admin-row__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.nw-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 20px;
+}
+
+.nw-form__title {
+  margin: 0 0 4px;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--navy);
+}
+
+.nw-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nw-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--navy);
+}
+
+.nw-textarea {
+  resize: vertical;
+  min-height: 220px;
+  font-family: var(--sans);
+  line-height: 1.6;
+}
+
+.nw-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.nw-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.nw-error {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border: 1px solid #d8b4b4;
+  border-radius: var(--radius);
+  background: #fbf4f4;
+  font-size: 13px;
+  color: #8f2f2f;
+}
+
+.nw-form__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.nw-danger {
+  color: #8f2f2f;
+}
+.nw-danger:hover {
+  color: #7a2323;
+}
+
+.nw-btn-sm {
+  padding: 6px 11px;
+  font-size: 12.5px;
+}
+
+@media (max-width: 980px) {
+  .nw-admin {
+    grid-template-columns: 1fr;
+  }
+}

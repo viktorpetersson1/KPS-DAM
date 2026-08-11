@@ -16,14 +16,25 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { CopyButton } from "@/components/collections/CopyButton";
+import {
+  PUBLIC_LINK_VARIANT_LABELS,
+  type PublicLinkState,
+} from "@/lib/assets/batch";
+import {
+  getPublicLinkStatus,
+  mintPublicLink,
+  revokePublicLink,
+} from "@/lib/assets/public-links-actions";
 import type { AssetDetail } from "@/lib/assets/types";
 
 import { DownloadOriginalDialog } from "./DownloadOriginalDialog";
 import styles from "./assets.module.css";
+import batchStyles from "./batch.module.css";
 
 export function Lightbox({
   detail,
@@ -239,8 +250,122 @@ export function Lightbox({
             </li>
           ))}
         </ul>
+
+        <PublicLinkSection assetId={detail.id} title={detail.title} />
       </aside>
     </div>
+  );
+}
+
+/**
+ * "Public link" section (Task A2 — Bynder link-to-file parity). Rendered for
+ * admin/contributor only: the status server action returns canManage:false
+ * for viewers and the section stays hidden. Mint/revoke toggle, copyable
+ * /f/{publicId}/{variant} URLs per available variant, and an <img> embed
+ * snippet. State loads client-side because the lightbox's server data
+ * contract (AssetDetail, another zone) stays untouched.
+ */
+function PublicLinkSection({ assetId, title }: { assetId: string; title: string }) {
+  const [state, setState] = useState<PublicLinkState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    setState(null);
+    setError(null);
+    getPublicLinkStatus(assetId)
+      .then((s) => {
+        if (alive) setState(s);
+      })
+      .catch(() => {
+        /* status is a nicety — a failed load just hides the section */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [assetId]);
+
+  if (state === null || !state.canManage) return null;
+
+  // Effect-gated: state is null during SSR/hydration, so window exists here.
+  const origin = window.location.origin;
+
+  async function toggle() {
+    setBusy(true);
+    setError(null);
+    const result = state?.enabled
+      ? await revokePublicLink(assetId)
+      : await mintPublicLink(assetId);
+    if (!result.ok) {
+      setError(result.error);
+    } else {
+      // Re-read for the fresh variant list (mint) / cleared state (revoke).
+      setState(await getPublicLinkStatus(assetId).catch(() => null));
+    }
+    setBusy(false);
+  }
+
+  const publicUrl = (variant: string) => `${origin}/f/${state.publicId}/${variant}`;
+  const embedVariant = state.variants.includes("preview")
+    ? "preview"
+    : state.variants.find((v) => v !== "original");
+  const embedSnippet =
+    embedVariant !== undefined
+      ? `<img src="${publicUrl(embedVariant)}" alt="${title.replace(/"/g, "&quot;")}" />`
+      : null;
+
+  return (
+    <>
+      <h3 className={styles.sectionHead}>Public link</h3>
+      {state.enabled && state.publicId !== null ? (
+        <>
+          <p className={batchStyles.plHint}>
+            Live — anyone with these links can view the file without signing
+            in (including the original). Revoking kills them permanently.
+          </p>
+          {state.variants.map((variant) => (
+            <div key={variant} className={batchStyles.plRow}>
+              <span className={batchStyles.plLabel}>
+                {PUBLIC_LINK_VARIANT_LABELS[variant]}
+              </span>
+              <span className={batchStyles.plUrl} title={publicUrl(variant)}>
+                {publicUrl(variant)}
+              </span>
+              <span className={batchStyles.plCopy}>
+                <CopyButton value={publicUrl(variant)} />
+              </span>
+            </div>
+          ))}
+          {embedSnippet !== null && (
+            <>
+              <h3 className={styles.sectionHead}>Embed</h3>
+              <code className={batchStyles.plEmbed}>{embedSnippet}</code>
+              <CopyButton value={embedSnippet} />
+            </>
+          )}
+          <div className={batchStyles.plActions}>
+            <Button variant="ghost" disabled={busy} onClick={() => void toggle()}>
+              {busy ? "Working…" : "Revoke public link"}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className={batchStyles.plHint}>
+            Create a permanent public URL for this file — for email
+            signatures, the website, or client embeds. No sign-in required;
+            the original is included.
+          </p>
+          <div className={batchStyles.plActions}>
+            <Button variant="primary" disabled={busy} onClick={() => void toggle()}>
+              {busy ? "Working…" : "Create public link"}
+            </Button>
+          </div>
+        </>
+      )}
+      {error !== null && <p className={batchStyles.plError}>{error}</p>}
+    </>
   );
 }
 

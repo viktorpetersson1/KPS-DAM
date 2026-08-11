@@ -8,6 +8,7 @@
  *
  * The sign-out server action is passed down from the Header server component.
  */
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 interface UserMenuProps {
@@ -65,6 +66,53 @@ export function UserMenu({ name, email, role, signOutAction }: UserMenuProps) {
             {email && <span className="user-menu__email">{email}</span>}
             <span className="user-menu__role">{role}</span>
           </div>
+          {role === "admin" && (
+            <>
+              <div className="user-menu__divider" />
+              {/* Small-caps letterspaced micro-label (design tokens); styled
+                  inline — globals.css belongs to the shell zone. */}
+              <span
+                style={{
+                  display: "block",
+                  padding: "6px 12px 2px",
+                  fontSize: 10.5,
+                  fontWeight: 600,
+                  letterSpacing: "0.1em",
+                  textTransform: "uppercase",
+                  color: "var(--muted)",
+                }}
+              >
+                Admin
+              </span>
+              <Link
+                href="/inbox"
+                className="user-menu__item"
+                role="menuitem"
+                style={{ display: "block", textDecoration: "none" }}
+                onClick={() => setOpen(false)}
+              >
+                Inbox
+              </Link>
+              <Link
+                href="/news/admin"
+                className="user-menu__item"
+                role="menuitem"
+                style={{ display: "block", textDecoration: "none" }}
+                onClick={() => setOpen(false)}
+              >
+                News admin
+              </Link>
+              <Link
+                href="/admin/analytics"
+                className="user-menu__item"
+                role="menuitem"
+                style={{ display: "block", textDecoration: "none" }}
+                onClick={() => setOpen(false)}
+              >
+                Analytics
+              </Link>
+            </>
+          )}
           <div className="user-menu__divider" />
           <form action={signOutAction}>
             <button type="submit" className="user-menu__item" role="menuitem">

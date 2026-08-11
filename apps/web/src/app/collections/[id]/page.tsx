@@ -11,6 +11,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { CollectionDownloadAllButton } from "@/components/assets/BatchBar";
 import { AssetThumbCard } from "@/components/collections/AssetThumbCard";
 import { CopyButton } from "@/components/collections/CopyButton";
 import { Badge } from "@/components/ui/Badge";
@@ -68,6 +69,11 @@ export default async function CollectionDetailPage({
             {detail.description ? ` · ${detail.description}` : ""}
           </p>
         </div>
+        {/* Task A2: batch zip download of every asset in the collection —
+            same /api/download/zip endpoint + reason dialog as the asset bank. */}
+        <CollectionDownloadAllButton
+          assetIds={detail.assets.map((asset) => asset.assetId)}
+        />
       </div>
 
       {isEditor && (

@@ -1,0 +1,218 @@
+/**
+ * /inbox — admin moderation queue styles (Task A3). Prefixed ib- to stay
+ * collision-free with other zones. Builds on globals.css tokens.
+ */
+
+.ib-page {
+  padding-block: 28px 72px;
+}
+
+.ib-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 6px;
+}
+
+.ib-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 400;
+  color: var(--navy);
+}
+
+.ib-sub {
+  margin: 0 0 26px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ib-error {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border: 1px solid #d8b4b4;
+  border-radius: var(--radius);
+  background: #fbf4f4;
+  font-size: 13px;
+  color: #8f2f2f;
+}
+
+.ib-empty {
+  padding: 64px 24px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+
+/* --------------------------------------------------------------------------
+ * Batch card
+ * ------------------------------------------------------------------------ */
+.ib-batch {
+  margin-bottom: 26px;
+}
+
+.ib-batch__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--ground-soft);
+}
+
+.ib-batch__who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Small-caps letterspaced micro-label (design brief). */
+.ib-kicker {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ib-batch__name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.ib-batch__meta {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.ib-batch__note {
+  margin: 8px 0 0;
+  max-width: 640px;
+  padding: 8px 12px;
+  border-left: 2px solid var(--border);
+  font-size: 13px;
+  color: var(--text);
+  background: var(--white);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.ib-batch__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* --------------------------------------------------------------------------
+ * Asset rows inside a batch
+ * ------------------------------------------------------------------------ */
+.ib-assets {
+  display: grid;
+}
+
+.ib-asset {
+  display: grid;
+  grid-template-columns: 84px minmax(200px, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 20px;
+}
+
+.ib-asset + .ib-asset {
+  border-top: 1px solid var(--border);
+}
+
+.ib-asset__thumb {
+  width: 84px;
+  height: 63px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--ground-soft);
+}
+.ib-asset__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ib-asset__thumb--empty {
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.ib-asset__info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ib-asset__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ib-asset__meta {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.ib-asset__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.ib-asset__actions .select {
+  width: auto;
+}
+
+.ib-asset__actions .select > select {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  font-size: 13px;
+}
+
+/* Compact buttons for row-level actions. */
+.ib-btn-sm {
+  padding: 7px 12px;
+  font-size: 13px;
+}
+
+.ib-reject {
+  color: #8f2f2f;
+}
+.ib-reject:hover {
+  color: #7a2323;
+}
+
+@media (max-width: 760px) {
+  .ib-asset {
+    grid-template-columns: 64px 1fr;
+  }
+  .ib-asset__thumb {
+    width: 64px;
+    height: 48px;
+  }
+  .ib-asset__actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}

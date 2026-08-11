@@ -1,0 +1,56 @@
+/* SmartSearchToggle — the "AI search" pill + active hint line (Task B1).
+ * Sits between the filter bar and the toolbar on /media. Follows
+ * docs/design-reference/design-tokens.md: quiet borders, navy #212C40,
+ * small-caps letterspaced micro-label, gray pill for the active state. */
+
+.row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 0 0;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.pill:hover {
+  background: var(--ground-soft);
+  color: var(--text);
+}
+
+.pillActive {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--white);
+}
+.pillActive:hover {
+  background: var(--navy);
+  color: var(--white);
+  opacity: 0.92;
+}
+
+.spark {
+  line-height: 0;
+}
+
+.hint {
+  font-family: var(--sans);
+  font-size: 13px;
+  color: var(--muted);
+  font-style: italic;
+}

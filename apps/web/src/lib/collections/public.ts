@@ -99,9 +99,18 @@ export async function streamStorageObject(
   }
 
   const headers = new Headers();
-  headers.set("Content-Type", contentType ?? obj.contentType ?? "application/octet-stream");
+  const effectiveType = contentType ?? obj.contentType ?? "application/octet-stream";
+  headers.set("Content-Type", effectiveType);
   if (obj.bytes !== undefined) headers.set("Content-Length", String(obj.bytes));
   headers.set("Cache-Control", cacheControl ?? "private, no-store");
+  headers.set("X-Content-Type-Options", "nosniff");
+  // Stored-XSS guard: SVG (and anything HTML-ish) can carry scripts. When such
+  // a file is opened as a top-level document on OUR origin (public /f links,
+  // share downloads), a sandbox CSP neuters script execution; <img> embeds are
+  // unaffected (CSP applies to the document context only).
+  if (/^image\/svg|^text\/html|^application\/xhtml/i.test(effectiveType)) {
+    headers.set("Content-Security-Policy", "sandbox");
+  }
   if (downloadName) headers.set("Content-Disposition", contentDisposition(downloadName));
 
   return new Response(Readable.toWeb(obj.stream) as unknown as BodyInit, {

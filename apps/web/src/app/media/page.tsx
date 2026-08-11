@@ -19,6 +19,7 @@ import { AssetListTable } from "@/components/assets/AssetListTable";
 import { FilterBar } from "@/components/assets/FilterBar";
 import { Lightbox } from "@/components/assets/Lightbox";
 import { Pagination } from "@/components/assets/Pagination";
+import { SmartSearchToggle } from "@/components/assets/SmartSearchToggle";
 import { Toolbar } from "@/components/assets/Toolbar";
 import { Card } from "@/components/ui/Card";
 import {
@@ -27,12 +28,16 @@ import {
   queryFacetCounts,
   resolveAssetFilters,
 } from "@/lib/assets/queries";
+import { semanticAssetPage } from "@/lib/assets/semantic";
+import { listSavedFilters } from "@/lib/assets/saved-filters-actions";
 import {
   hrefWith,
   parseAssetSearchParams,
+  type ExtendedFacetCounts,
   type RawSearchParams,
+  type SavedFilterItem,
 } from "@/lib/assets/search-params";
-import type { AssetDetail, AssetPage, FacetCounts } from "@/lib/assets/types";
+import type { AssetDetail, AssetPage } from "@/lib/assets/types";
 import styles from "@/components/assets/assets.module.css";
 
 export const metadata: Metadata = {
@@ -52,22 +57,52 @@ export default async function MediaPage({
   // resolveAssetFilters maps them to row uuids (DB) before anything queries.
   let filters = parseAssetSearchParams(sp);
 
+  // Task B1 smart search: ?smart=1 (SmartSearchToggle) + q → CLIP semantic
+  // ranking instead of tsvector. Kept out of parseAssetSearchParams — that
+  // contract file belongs to the filter-bar zone.
+  const rawSmart = Array.isArray(sp.smart) ? sp.smart[0] : sp.smart;
+  const smart = rawSmart === "1";
+
   let page: AssetPage | null = null;
-  let facets: FacetCounts | null = null;
+  let facets: ExtendedFacetCounts | null = null;
   let detail: AssetDetail | null = null;
   let dbDown = false;
   try {
     filters = await resolveAssetFilters(filters);
-    [page, facets] = await Promise.all([
-      queryAssetPage(filters),
-      queryFacetCounts(filters),
-    ]);
+    if (smart && filters.q !== undefined) {
+      // Semantic ranking ∩ facet filters. Facet counts drop q (the semantic
+      // pool is rank-based, not a WHERE the counts could share); null =
+      // embeddings/extension unavailable → classic search takes over.
+      const [smartPage, smartFacets] = await Promise.all([
+        semanticAssetPage(filters),
+        queryFacetCounts({ ...filters, q: undefined }),
+      ]);
+      if (smartPage !== null) {
+        page = smartPage;
+        facets = smartFacets;
+      }
+    }
+    if (page === null || facets === null) {
+      [page, facets] = await Promise.all([
+        queryAssetPage(filters),
+        queryFacetCounts(filters),
+      ]);
+    }
     if (filters.mediaId !== undefined) {
       detail = await queryAssetDetail(filters.mediaId);
     }
   } catch (error) {
     console.error("[/media] asset queries failed:", error);
     dbDown = true;
+  }
+
+  // Saved filters are personal decoration on the bar — a failure here must
+  // never take the asset bank down with it.
+  let savedFilters: SavedFilterItem[] = [];
+  try {
+    savedFilters = await listSavedFilters();
+  } catch (error) {
+    console.error("[/media] saved filters failed:", error);
   }
 
   if (dbDown || page === null || facets === null) {
@@ -102,11 +137,12 @@ export default async function MediaPage({
     <main>
       <div className={styles.filterSection}>
         <div className="container">
-          <FilterBar facets={facets} filters={filters} />
+          <FilterBar facets={facets} filters={filters} savedFilters={savedFilters} />
         </div>
       </div>
 
       <div className="container">
+        <SmartSearchToggle active={smart} />
         <Toolbar total={page.total} filters={filters} />
 
         {page.items.length === 0 ? (

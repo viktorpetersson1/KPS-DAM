@@ -1,0 +1,276 @@
+/*
+ * Batch actions + public link styles (Task A2) — separate module so the
+ * shared assets.module.css (also imported by the FilterBar/Toolbar zone)
+ * stays untouched. Consumes the same token custom properties from
+ * app/globals.css (--navy, --border, --pill, --radius, …).
+ */
+
+/* ---------------------------------------------------------------------------
+ * Card select checkbox (Bynder parity: hover checkbox top-right of the thumb)
+ * ------------------------------------------------------------------------ */
+.card {
+  position: relative;
+}
+
+.check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--white);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease, background-color 0.12s ease,
+    border-color 0.12s ease;
+}
+.card:hover .check,
+.check:focus-visible {
+  opacity: 1;
+}
+/* Once a batch exists, every card shows its checkbox (Bynder behavior). */
+.checkVisible {
+  opacity: 1;
+}
+.checkChecked {
+  opacity: 1;
+  background: var(--navy);
+  border-color: var(--navy);
+}
+
+/* Selected-card ring on the thumb frame. */
+.thumbSelected {
+  outline: 2px solid var(--navy);
+  outline-offset: -1px;
+}
+
+/* List view: leading checkbox column (checkbox is static, not overlaid). */
+.listCheckCell {
+  width: 36px;
+}
+.listCheck {
+  position: static;
+  opacity: 1;
+  display: inline-flex;
+}
+
+/* ---------------------------------------------------------------------------
+ * Batch bar — fixed navy bar, appears when n > 0
+ * ------------------------------------------------------------------------ */
+.bar {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px 8px 16px;
+  background: var(--navy);
+  color: var(--white);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px rgba(33, 44, 64, 0.35);
+  max-width: calc(100vw - 32px);
+}
+
+.barCount {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.barDivider {
+  width: 1px;
+  align-self: stretch;
+  margin: 2px 8px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.barBtn {
+  border: none;
+  background: transparent;
+  color: var(--white);
+  font-family: var(--sans);
+  font-size: 13px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s ease;
+}
+.barBtn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.barBtn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.barClear {
+  color: rgba(255, 255, 255, 0.72);
+}
+.barClear:hover {
+  color: var(--white);
+}
+
+/* Collection picker popover (opens upward from the bar). */
+.barAnchor {
+  position: relative;
+}
+
+.pop {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 240px;
+  max-width: 320px;
+  max-height: 300px;
+  overflow-y: auto;
+  background: var(--white);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 16px 40px rgba(33, 44, 64, 0.22);
+  padding: 6px;
+}
+
+.popHead {
+  padding: 8px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.popItem {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--text);
+  padding: 7px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.popItem:hover {
+  background: var(--ground-soft);
+}
+.popItem:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.popMsg {
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.popError {
+  color: #b3261e;
+}
+
+/* ---------------------------------------------------------------------------
+ * Public link section (Lightbox panel)
+ * ------------------------------------------------------------------------ */
+.plHint {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 4px 0 10px;
+  line-height: 1.5;
+}
+
+.plRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+.plRow:first-of-type {
+  border-top: none;
+}
+
+.plLabel {
+  flex-shrink: 0;
+  width: 118px;
+  color: var(--muted);
+}
+
+.plUrl {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plCopy {
+  padding: 4px 10px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.plEmbed {
+  display: block;
+  margin: 6px 0 8px;
+  padding: 8px 10px;
+  background: var(--ground-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.plActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.plError {
+  color: #b3261e;
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * Small screens
+ * ------------------------------------------------------------------------ */
+@media (max-width: 640px) {
+  .bar {
+    bottom: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .plLabel {
+    width: 90px;
+  }
+}

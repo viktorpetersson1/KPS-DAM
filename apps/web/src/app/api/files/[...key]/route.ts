@@ -140,11 +140,17 @@ export async function GET(
   }
 
   const headers = new Headers();
-  headers.set("Content-Type", object.contentType ?? "application/octet-stream");
+  const effectiveType = object.contentType ?? "application/octet-stream";
+  headers.set("Content-Type", effectiveType);
   if (object.bytes !== undefined) {
     headers.set("Content-Length", String(object.bytes));
   }
   headers.set("X-Content-Type-Options", "nosniff");
+  // Stored-XSS guard: SVG/HTML-ish files opened as a top-level document on our
+  // origin must not execute scripts; <img> embedding is unaffected.
+  if (/^image\/svg|^text\/html|^application\/xhtml/i.test(effectiveType)) {
+    headers.set("Content-Security-Policy", "sandbox");
+  }
   headers.set(
     "Cache-Control",
     isDerivative

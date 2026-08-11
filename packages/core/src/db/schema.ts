@@ -38,6 +38,7 @@ import {
   uniqueIndex,
   uuid,
   varchar,
+  vector,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
@@ -667,37 +668,38 @@ export const bynderMap = pgTable(
 );
 
 /* -------------------------------------------------------------------------- */
-/*  Phase 4 — semantic search (pgvector)                                      */
+/*  Semantic search (pgvector) — Phase 4, pulled forward to the local build   */
 /* -------------------------------------------------------------------------- */
 
-/*
- * Deferred until Phase 4 (PLAN Part 5): multimodal embeddings over ~12k images
- * cost dollars and unlock natural-language search ("hospital reception Abu
- * Dhabi 2024"). Requires `CREATE EXTENSION vector;` (pgvector) and a Drizzle
- * `vector` column type. Uncomment together with the extension migration and
- * an HNSW index; dimension depends on the chosen embedding model.
+/**
+ * One CLIP embedding per image asset (Task B1 AI search). Written by
+ * scripts/ai-embed.mjs (local CLIP image encoder over the preview rendition);
+ * read by apps/web/src/lib/assets/semantic.ts (`embedding <=> $queryVec`
+ * cosine ranking). Requires `CREATE EXTENSION vector;` — provided by
+ * scripts/pg-server.mjs locally (@electric-sql/pglite-pgvector) and by RDS/
+ * Azure Flexible Server (pgvector supported) in deployed environments.
  *
- * import { vector } from "drizzle-orm/pg-core";
- *
- * export const assetEmbeddings = pgTable(
- *   "asset_embeddings",
- *   {
- *     assetId: uuid("asset_id")
- *       .primaryKey()
- *       .references(() => assets.id, { onDelete: "cascade" }),
- *     // e.g. 1024-dim multimodal embedding (model recorded alongside).
- *     embedding: vector("embedding", { dimensions: 1024 }).notNull(),
- *     model: text("model").notNull(),
- *     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
- *   },
- *   (t) => [
- *     index("asset_embeddings_hnsw_idx").using(
- *       "hnsw",
- *       t.embedding.op("vector_cosine_ops"),
- *     ),
- *   ],
- * );
+ * Dimension 512 = CLIP ViT-B/32 (Xenova/clip-vit-base-patch32). `model`
+ * records the encoder ('clip-vit-b32') so a future model swap can re-embed
+ * incrementally and queries can refuse mismatched vectors.
  */
+export const assetEmbeddings = pgTable(
+  "asset_embeddings",
+  {
+    assetId: uuid("asset_id")
+      .primaryKey()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    embedding: vector("embedding", { dimensions: 512 }).notNull(),
+    model: text("model").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("asset_embeddings_hnsw_idx").using(
+      "hnsw",
+      t.embedding.op("vector_cosine_ops"),
+    ),
+  ],
+);
 
 /* -------------------------------------------------------------------------- */
 /*  Relations (Drizzle relational query API)                                  */

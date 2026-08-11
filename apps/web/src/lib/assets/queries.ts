@@ -14,20 +14,53 @@
  * sort, ordering is rank first, then upload date (PLAN Part 3).
  */
 
-import { and, asc, count, desc, eq, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  lt,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 
 import {
   assetSubtypes,
+  assetTags,
   assets,
   campaigns,
   getDb,
   locations,
   projects,
+  tags,
 } from "@kps-dam/core/db";
 
 import { withDbRetry } from "../db";
+import { COLOR_BUCKETS, type ColorBucketKey } from "./color-buckets";
 import { extBadge, fileUrl, formatBytes, formatDate, formatDuration } from "./format";
-import { PAGE_SIZE, UUID_RE } from "./search-params";
+import {
+  ADDED_WINDOWS,
+  ADDED_WINDOW_DAYS,
+  ADDED_WINDOW_LABELS,
+  FILETYPES,
+  FILETYPE_TO_MIMES,
+  MIME_TO_FILETYPE,
+  ORIENTATIONS,
+  ORIENTATION_LABELS,
+  PAGE_SIZE,
+  SIZE_BANDS,
+  SIZE_BAND_LABELS,
+  SIZE_BAND_M_MAX_BYTES,
+  SIZE_BAND_S_MAX_BYTES,
+  UUID_RE,
+  type ExtendedAssetFilters,
+  type ExtendedFacetCounts,
+} from "./search-params";
 import {
   ASSET_TYPES,
   ASSET_TYPE_LABELS,
@@ -35,12 +68,13 @@ import {
   COMPANY_LABELS,
   TERMS_OF_USE_LABELS,
   type AssetDetail,
-  type AssetFilters,
   type AssetPage,
-  type FacetCounts,
   type FacetValue,
   type RenditionInfo,
 } from "./types";
+
+/** All query entry points take the A1 superset of the B1 AssetFilters. */
+type AssetFilters = ExtendedAssetFilters;
 
 /* ------------------------------------------------------------------------- */
 /*  Label → uuid resolution (URL contract: values are display labels)        */
@@ -131,7 +165,20 @@ export async function resolveAssetFilters(f: AssetFilters): Promise<AssetFilters
 /* ------------------------------------------------------------------------- */
 
 /** The facet dimensions — each can be excluded for its own facet count. */
-type FacetDim = "company" | "type" | "subtype" | "project" | "campaign" | "location" | "year";
+type FacetDim =
+  | "company"
+  | "type"
+  | "subtype"
+  | "project"
+  | "campaign"
+  | "location"
+  | "year"
+  | "orientation"
+  | "added"
+  | "filetype"
+  | "sizeband"
+  | "color"
+  | "tags";
 
 const DIMS: FacetDim[] = [
   "company",
@@ -141,10 +188,57 @@ const DIMS: FacetDim[] = [
   "campaign",
   "location",
   "year",
+  "orientation",
+  "added",
+  "filetype",
+  "sizeband",
+  "color",
+  "tags",
 ];
 
 function searchCondition(q: string): SQL {
   return sql`${assets.searchTsv} @@ websearch_to_tsquery('english', ${q})`;
+}
+
+/** width/height comparisons — NULL dimensions (docs, audio) never match. */
+function orientationCondition(o: "landscape" | "portrait" | "square"): SQL {
+  if (o === "landscape") return sql`${assets.width} > ${assets.height}`;
+  if (o === "portrait") return sql`${assets.width} < ${assets.height}`;
+  return sql`${assets.width} = ${assets.height}`;
+}
+
+/** uploaded_at cutoff for an added-window, computed at query time. */
+function addedSince(days: number): Date {
+  return new Date(Date.now() - days * 86_400_000);
+}
+
+function sizeBandCondition(b: "s" | "m" | "l"): SQL {
+  if (b === "s") return lt(assets.bytes, SIZE_BAND_S_MAX_BYTES);
+  if (b === "l") return gte(assets.bytes, SIZE_BAND_M_MAX_BYTES);
+  return and(
+    gte(assets.bytes, SIZE_BAND_S_MAX_BYTES),
+    lt(assets.bytes, SIZE_BAND_M_MAX_BYTES),
+  ) as SQL;
+}
+
+/**
+ * Colour filter contract (see color-buckets.ts): the backfill persists the
+ * bucket keys of assets.dominant_colors into assets.custom->'colorBuckets'
+ * (jsonb string array), and this predicate is a plain jsonb `?` existence
+ * test — an asset matches when ANY of its dominant colours falls in a
+ * selected bucket. No hue math in SQL by design.
+ */
+function colorCondition(bucket: ColorBucketKey): SQL {
+  return sql`(${assets.custom} -> 'colorBuckets') ? ${bucket}`;
+}
+
+/** Asset has ANY of the selected tags (matched on lower(tags.name)). */
+function tagsCondition(tagNames: string[]): SQL {
+  const list = sql.join(
+    tagNames.map((t) => sql`${t}`),
+    sql`, `,
+  );
+  return sql`exists (select 1 from asset_tags filter_at join tags filter_t on filter_t.id = filter_at.tag_id where filter_at.asset_id = ${assets.id} and lower(filter_t.name) in (${list}))`;
 }
 
 function dimCondition(f: AssetFilters, dim: FacetDim): SQL | undefined {
@@ -163,6 +257,31 @@ function dimCondition(f: AssetFilters, dim: FacetDim): SQL | undefined {
       return f.location.length > 0 ? inArray(assets.locationId, f.location) : undefined;
     case "year":
       return f.year.length > 0 ? inArray(assets.year, f.year) : undefined;
+    case "orientation":
+      return f.orientation.length > 0
+        ? (or(...f.orientation.map(orientationCondition)) as SQL)
+        : undefined;
+    case "added":
+      return f.added !== undefined
+        ? gte(assets.uploadedAt, addedSince(ADDED_WINDOW_DAYS[f.added]))
+        : undefined;
+    case "filetype":
+      return f.filetype.length > 0
+        ? inArray(
+            assets.mime,
+            f.filetype.flatMap((t) => FILETYPE_TO_MIMES[t]),
+          )
+        : undefined;
+    case "sizeband":
+      return f.sizeband.length > 0
+        ? (or(...f.sizeband.map(sizeBandCondition)) as SQL)
+        : undefined;
+    case "color":
+      return f.color.length > 0
+        ? (or(...f.color.map(colorCondition)) as SQL)
+        : undefined;
+    case "tags":
+      return f.tags.length > 0 ? tagsCondition(f.tags) : undefined;
   }
 }
 
@@ -262,15 +381,35 @@ export async function queryAssetPage(f: AssetFilters): Promise<AssetPage> {
 /*  Facet counts                                                             */
 /* ------------------------------------------------------------------------- */
 
+/** `count(*) FILTER (WHERE cond)` as a numeric select field. */
+function countIf(cond: SQL): SQL<number> {
+  return sql<number>`count(*) filter (where ${cond})`.mapWith(Number);
+}
+
 /**
- * All seven dimensions, dispatched concurrently (one wall-clock round trip;
- * each is a GROUP BY over ≤12k indexed rows — instant per PLAN Part 3).
- * Zero-count values ARE returned (lookup-table dimensions LEFT JOIN the
- * filtered assets; enum dimensions are merged against the full value list)
- * so the UI owns the hide-zeros decision and chips can always resolve labels.
+ * All thirteen dimensions, dispatched concurrently (one wall-clock round
+ * trip; each is a GROUP BY / FILTER aggregate over ≤12k indexed rows —
+ * instant per PLAN Part 3). Zero-count values ARE returned (lookup-table
+ * dimensions LEFT JOIN the filtered assets; fixed-vocabulary dimensions are
+ * merged against the full value list) so the UI owns the hide-zeros decision
+ * and chips can always resolve labels.
  */
-export async function queryFacetCounts(f: AssetFilters): Promise<FacetCounts> {
-  const [companyRows, typeRows, subtypeRows, projectRows, campaignRows, locationRows, yearRows] =
+export async function queryFacetCounts(f: AssetFilters): Promise<ExtendedFacetCounts> {
+  const [
+    companyRows,
+    typeRows,
+    subtypeRows,
+    projectRows,
+    campaignRows,
+    locationRows,
+    yearRows,
+    orientationRows,
+    addedRows,
+    filetypeRows,
+    sizebandRows,
+    colorRows,
+    tagRows,
+  ] =
     await withDbRetry(() => {
       const db = getDb();
 
@@ -329,7 +468,74 @@ export async function queryFacetCounts(f: AssetFilters): Promise<FacetCounts> {
         .groupBy(assets.year)
         .orderBy(desc(assets.year));
 
-      return Promise.all([companyP, typeP, subtypeP, projectP, campaignP, locationP, yearP]);
+      /* Fixed-vocabulary A1 dimensions: one FILTER-aggregate scan each. */
+      const orientationP = db
+        .select({
+          landscape: countIf(orientationCondition("landscape")),
+          portrait: countIf(orientationCondition("portrait")),
+          square: countIf(orientationCondition("square")),
+        })
+        .from(assets)
+        .where(whereFor(f, "orientation"));
+
+      const addedP = db
+        .select({
+          "7d": countIf(gte(assets.uploadedAt, addedSince(7))),
+          "30d": countIf(gte(assets.uploadedAt, addedSince(30))),
+          "90d": countIf(gte(assets.uploadedAt, addedSince(90))),
+          "365d": countIf(gte(assets.uploadedAt, addedSince(365))),
+        })
+        .from(assets)
+        .where(whereFor(f, "added"));
+
+      // GROUP BY raw mime; mimes merge into their short labels in JS below.
+      const filetypeP = db
+        .select({ value: assets.mime, n: count() })
+        .from(assets)
+        .where(whereFor(f, "filetype"))
+        .groupBy(assets.mime);
+
+      const sizebandP = db
+        .select({
+          s: countIf(sizeBandCondition("s")),
+          m: countIf(sizeBandCondition("m")),
+          l: countIf(sizeBandCondition("l")),
+        })
+        .from(assets)
+        .where(whereFor(f, "sizeband"));
+
+      const colorP = db
+        .select(
+          Object.fromEntries(
+            COLOR_BUCKETS.map((b) => [b.key, countIf(colorCondition(b.key))]),
+          ) as Record<ColorBucketKey, SQL<number>>,
+        )
+        .from(assets)
+        .where(whereFor(f, "color"));
+
+      const tagP = db
+        .select({ value: tags.name, n: count(assets.id) })
+        .from(tags)
+        .leftJoin(assetTags, eq(assetTags.tagId, tags.id))
+        .leftJoin(assets, and(eq(assets.id, assetTags.assetId), whereFor(f, "tags")))
+        .groupBy(tags.id, tags.name)
+        .orderBy(asc(tags.name));
+
+      return Promise.all([
+        companyP,
+        typeP,
+        subtypeP,
+        projectP,
+        campaignP,
+        locationP,
+        yearP,
+        orientationP,
+        addedP,
+        filetypeP,
+        sizebandP,
+        colorP,
+        tagP,
+      ]);
     });
 
   const company: FacetValue[] = COMPANIES.map((c) => ({
@@ -366,6 +572,61 @@ export async function queryFacetCounts(f: AssetFilters): Promise<FacetCounts> {
   }
   year.sort((a, b) => Number(b.value) - Number(a.value));
 
+  /* ---- Task A1 dimensions ------------------------------------------------ */
+
+  const orientationRow = orientationRows[0];
+  const orientation: FacetValue[] = ORIENTATIONS.map((o) => ({
+    value: o,
+    label: ORIENTATION_LABELS[o],
+    count: orientationRow?.[o] ?? 0,
+  }));
+
+  const addedRow = addedRows[0];
+  const added: FacetValue[] = ADDED_WINDOWS.map((w) => ({
+    value: w,
+    label: ADDED_WINDOW_LABELS[w],
+    count: addedRow?.[w] ?? 0,
+  }));
+
+  const countByFiletype = new Map<string, number>();
+  for (const r of filetypeRows) {
+    const label = MIME_TO_FILETYPE[r.value];
+    if (label === undefined) continue; // unmapped mimes sit out of this facet
+    countByFiletype.set(label, (countByFiletype.get(label) ?? 0) + r.n);
+  }
+  const filetype: FacetValue[] = FILETYPES.map((t) => ({
+    value: t,
+    label: t,
+    count: countByFiletype.get(t) ?? 0,
+  }));
+
+  const sizebandRow = sizebandRows[0];
+  const sizeband: FacetValue[] = SIZE_BANDS.map((b) => ({
+    value: b,
+    label: SIZE_BAND_LABELS[b],
+    count: sizebandRow?.[b] ?? 0,
+  }));
+
+  const colorRow = colorRows[0];
+  const color: FacetValue[] = COLOR_BUCKETS.map((b) => ({
+    value: b.key,
+    label: b.label,
+    count: colorRow?.[b.key] ?? 0,
+  }));
+
+  // Like year: selected-but-unknown tags stay visible at count 0 so their
+  // chips remain removable.
+  const tagFacet: FacetValue[] = tagRows.map((r) => ({
+    value: r.value,
+    label: r.value,
+    count: r.n,
+  }));
+  for (const selected of f.tags) {
+    if (!tagFacet.some((t) => t.value === selected)) {
+      tagFacet.push({ value: selected, label: selected, count: 0 });
+    }
+  }
+
   return {
     company,
     type,
@@ -374,6 +635,12 @@ export async function queryFacetCounts(f: AssetFilters): Promise<FacetCounts> {
     campaign: mapLookup(campaignRows),
     location: mapLookup(locationRows),
     year,
+    orientation,
+    added,
+    filetype,
+    sizeband,
+    color,
+    tags: tagFacet,
   };
 }
 

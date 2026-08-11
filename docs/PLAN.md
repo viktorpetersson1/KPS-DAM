@@ -60,7 +60,28 @@ White ground · navy ~#1B2A4A · serif display headings · sans body · white ca
 
 ---
 
-## Part 3 — Architecture (AWS, region me-central-1 UAE; DR replica eu-central-1)
+## Part 3 — Architecture
+
+> **⚠ REVISED 2026-08-10 (Viktor): hosting moves to AZURE** (KPS has an Azure tenant; M365/Entra
+> shop; region **UAE North, Dubai**). The AWS design below stays as the reference architecture —
+> every component maps 1:1 and the app code is already cloud-agnostic where it matters:
+>
+> | AWS (below) | Azure (actual) | Notes |
+> |---|---|---|
+> | S3 buckets | **Blob Storage** containers (originals/derivatives/uploads) | storage driver interface in @kps-dam/core — add AzureBlobDriver; SAS tokens replace presigned URLs |
+> | CloudFront + signed URLs | **Front Door Std** (or Azure CDN) + short-lived **SAS** for gated media | /f/ public links stay app-routed |
+> | Lambda (OpenNext) | **App Service** (Linux container) — `output: "standalone"` runs as-is | Container Apps = alternative w/ scale-to-zero |
+> | RDS Postgres 16 | **Azure Database for PostgreSQL Flexible Server** (B1ms+) | pgvector supported → AI search unchanged |
+> | SQS + Fargate worker | **Storage Queue + Container Apps Job** (KEDA scale-0) | same worker Docker image |
+> | SES | Azure Communication Services email (or Resend) | |
+> | SST v3 (sst.config.ts) | **Bicep** templates in infra/ | sst.config.ts kept as reference of the topology |
+> | WAF + Turnstile | Front Door WAF policy + Turnstile | |
+> | on-prem rclone mirror | **azcopy sync** to \\Dxb-kps-dfs | same third-copy strategy |
+>
+> Entra ID SSO becomes first-party (same tenant). Est. run cost same ballpark: ~$60–120/mo
+> (App Service B1/P0v3 + Flexible Server burstable + Blob ~120GB + optional Front Door).
+> Needed from IT: subscription/resource group + contributor access, Entra app registration
+> (unchanged brief in docs/requests.md).
 
 ```
 brand.kpsworld.com → CloudFront (ACM us-east-1, WAF) 
@@ -129,7 +150,7 @@ Bynder API v4 with permanent admin token. Rate limit 4,500 req/5min (~15 rps) �
 | **1 MVP (internal alpha)** | 3–6 | Entra sign-in + roles · image/PDF pipeline · ETL to Postgres · faceted grid + search + sort + views · lightbox (metadata, renditions, signed downloads + reason dialog) · collections CRUD + `/c/{token}` public pages · batch actions. **Alpha to marketing wk 6 with real data** |
 | **2 Parity** | 7–10 | Video/office/PSD/AI/audio pipeline · homepage CMS + news + cards · dropzone + Turnstile + GuardDuty + Inbox · saved filters · `/f/` links + embed · crop tool · legacy 301 routes · analytics dashboards · admin (users/taxonomy/shares) · i18n scaffold (EN live) |
 | **3 Cutover** | 11–13 | Reconciliation gate green · marketing UAT · parallel run + delta sync · DNS flip · hypercare · runbooks + second-admin handover |
-| **4 Improvements** (all confirmed in scope by Viktor) | post-cutover | **AI**: pgvector + multimodal embeddings (12k images ≈ dollars) → natural-language search ("hospital reception Abu Dhabi 2024"); Claude batch auto-tag/caption w/ human review; pHash dedupe report · **Analytics**: share-link open tracking, top assets, per-client download reports · **Arabic/RTL** via next-intl (AR catalog + RTL audit) · per-project galleries keyed on `projects.code` · Teams OG-unfurls · share expiry/password defaults |
+| **4 Improvements** (confirmed by Viktor; **Arabic DROPPED 2026-08-10 — English only**) | pulled forward to local build | **AI**: pgvector + CLIP embeddings (local, no API cost) → natural-language search; Claude batch auto-tag/caption (ANTHROPIC_API_KEY-gated) · **Analytics**: /admin/analytics dashboard, share-link opens, top assets · Most-downloaded homepage rail · per-project galleries keyed on `projects.code` · Teams OG-unfurls · share expiry/password defaults |
 
 ---
 

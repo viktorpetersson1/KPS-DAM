@@ -28,6 +28,10 @@ import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+// pgvector for PGlite ships as its own package on pglite 0.5.x (the old
+// "@electric-sql/pglite/vector" subpath was removed) — backs asset_embeddings
+// (Task B1 semantic search; schema.ts + migration 0001).
+import { vector } from "@electric-sql/pglite-pgvector";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dataDir = process.env.PGDATA_DIR ?? path.join(repoRoot, "data", "pgdata");
@@ -38,13 +42,15 @@ mkdirSync(dataDir, { recursive: true });
 
 const db = await PGlite.create({
   dataDir,
-  // pg_trgm backs the fuzzy-title index in @kps-dam/core's schema; the
-  // migration's CREATE EXTENSION needs the module available up front.
-  extensions: { pg_trgm },
+  // pg_trgm backs the fuzzy-title index in @kps-dam/core's schema; vector
+  // (pgvector) backs asset_embeddings semantic search. The migrations'
+  // CREATE EXTENSION statements need both modules available up front.
+  extensions: { pg_trgm, vector },
 });
 
 // Drizzle's migrator and our scripts assume these exist by name.
 await db.exec(`CREATE EXTENSION IF NOT EXISTS pg_trgm;`);
+await db.exec(`CREATE EXTENSION IF NOT EXISTS vector;`);
 
 // inactivityTimeout: a client that goes silent (killed dev server, crashed
 // script) gets detached instead of wedging the single-connection handler

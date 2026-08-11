@@ -1,47 +1,77 @@
+"use client";
+
 /**
  * AssetGrid — thumb-card grid view (Task B1; design-tokens.md: 5 columns at
  * ~1520px, title captions 14px, format badge bottom-right of the thumb).
- * Server component: hrefs are prebuilt from the raw searchParams so opening
- * the lightbox (?mediaId=) preserves every filter in the URL.
+ * Hrefs are prebuilt from the raw searchParams so opening the lightbox
+ * (?mediaId=) preserves every filter in the URL.
+ *
+ * Task A2: client component now — each card overlays a hover SelectCheckbox
+ * (top-right, Bynder parity) wired to the URL-free selection store
+ * (lib/assets/batch.ts), and the BatchBar renders from here (grid zone),
+ * never from Toolbar/FilterBar.
  */
 
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/Badge";
 import { thumbUrl } from "@/lib/assets/format";
+import { useSelectedIds } from "@/lib/assets/batch";
 import { hrefWith, type RawSearchParams } from "@/lib/assets/search-params";
 import type { AssetRow } from "@/lib/assets/types";
 
 import { AssetThumb } from "./AssetThumb";
+import { BatchBar, SelectCheckbox } from "./BatchBar";
 import styles from "./assets.module.css";
+import batchStyles from "./batch.module.css";
 
 export function AssetGrid({ items, sp }: { items: AssetRow[]; sp: RawSearchParams }) {
+  const selected = useSelectedIds();
+  const anySelected = selected.size > 0;
+
   return (
-    <ul className={styles.grid}>
-      {items.map((asset) => (
-        <li key={asset.id}>
-          <Link
-            href={hrefWith(sp, { mediaId: asset.id })}
-            scroll={false}
-            className={styles.cardLink}
-            aria-label={`Open ${asset.title}`}
-          >
-            <span className={styles.thumbWrap}>
-              <AssetThumb
-                src={thumbUrl(asset.id)}
-                alt={asset.title}
-                className={styles.thumbImg}
-              />
-              <Badge className={styles.formatBadge}>{asset.ext}</Badge>
-            </span>
-            {/* Bynder parity: cards caption with the asset TITLE — the original
-                filename stays visible in the lightbox details panel. */}
-            <span className={styles.caption} title={asset.title}>
-              {asset.title}
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className={styles.grid}>
+        {items.map((asset) => {
+          const isSelected = selected.has(asset.id);
+          return (
+            <li key={asset.id}>
+              <Link
+                href={hrefWith(sp, { mediaId: asset.id })}
+                scroll={false}
+                className={`${styles.cardLink} ${batchStyles.card}`}
+                aria-label={`Open ${asset.title}`}
+              >
+                <span
+                  className={`${styles.thumbWrap} ${
+                    isSelected ? batchStyles.thumbSelected : ""
+                  }`}
+                >
+                  <AssetThumb
+                    src={thumbUrl(asset.id)}
+                    alt={asset.title}
+                    className={styles.thumbImg}
+                  />
+                  <Badge className={styles.formatBadge}>{asset.ext}</Badge>
+                  <SelectCheckbox
+                    assetId={asset.id}
+                    title={asset.title}
+                    selected={isSelected}
+                    anySelected={anySelected}
+                  />
+                </span>
+                {/* Bynder parity: cards caption with the asset TITLE — the original
+                    filename stays visible in the lightbox details panel. */}
+                <span className={styles.caption} title={asset.title}>
+                  {asset.title}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+
+      <BatchBar />
+    </>
   );
 }

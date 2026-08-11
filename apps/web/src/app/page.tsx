@@ -18,6 +18,7 @@ import Link from "next/link";
 import { CardRow } from "@/components/home/CardRow";
 import { HeroCarousel } from "@/components/home/HeroCarousel";
 import { QuickActions } from "@/components/home/QuickActions";
+import { queryTopDownloads, type TopDownloadItem } from "@/lib/analytics/queries";
 import { queryWhatsNew, type WhatsNewItem } from "@/lib/home/queries";
 import { cx } from "@/lib/design";
 
@@ -181,6 +182,19 @@ async function loadWhatsNew(): Promise<WhatsNewItem[]> {
   }
 }
 
+/**
+ * "Most downloaded" rail (Task B2): top downloaded assets, all time. Empty
+ * when download_events has no rows yet — the section simply doesn't render
+ * (same graceful no-DB fallback as What's new).
+ */
+async function loadMostDownloaded(): Promise<TopDownloadItem[]> {
+  try {
+    return await queryTopDownloads(12);
+  } catch {
+    return []; // DB down must never blank the homepage.
+  }
+}
+
 function formatDate(date: Date): string {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
@@ -203,7 +217,10 @@ function formatBadge(mime: string, assetType: string): string {
 }
 
 export default async function HomePage() {
-  const whatsNew = await loadWhatsNew();
+  const [whatsNew, mostDownloaded] = await Promise.all([
+    loadWhatsNew(),
+    loadMostDownloaded(),
+  ]);
 
   return (
     <main>
@@ -243,6 +260,50 @@ export default async function HomePage() {
                   <span className="asset-tile__title">{item.title}</span>
                   <span className="asset-tile__meta">
                     {item.subtype ?? item.assetType} · {formatDate(item.uploadedAt)}
+                  </span>
+                </Link>
+              ))}
+            </CardRow>
+          </div>
+        </section>
+      )}
+
+      {mostDownloaded.length > 0 && (
+        <section className="home-section" aria-labelledby="section-most-downloaded">
+          <div className="container">
+            <div className="home-section__head">
+              <div>
+                <h2 id="section-most-downloaded" className="section-title">
+                  Most downloaded
+                </h2>
+                <p className="home-section__blurb">
+                  What the team reaches for most — straight from the download log.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="container container--row">
+            <CardRow>
+              {mostDownloaded.map((item) => (
+                // Same placeholder-tile treatment as What's new; the subtle
+                // hairline pill carries the rank for the top three.
+                <Link
+                  key={item.assetId}
+                  href={`/media?mediaId=${item.assetId}`}
+                  className="asset-tile"
+                >
+                  <span className="asset-tile__thumb asset-tile__thumb--placeholder">
+                    <span className="asset-tile__format">
+                      {formatBadge(item.mime, item.assetType)}
+                    </span>
+                    {item.rank <= 3 && (
+                      <span className="asset-tile__new">#{item.rank}</span>
+                    )}
+                  </span>
+                  <span className="asset-tile__title">{item.title}</span>
+                  <span className="asset-tile__meta">
+                    {item.subtypeLabel ?? item.assetType} · {item.downloads}{" "}
+                    {item.downloads === 1 ? "download" : "downloads"}
                   </span>
                 </Link>
               ))}
