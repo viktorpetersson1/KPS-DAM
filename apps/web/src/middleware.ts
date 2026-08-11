@@ -47,7 +47,17 @@ const PUBLIC_PATTERNS: RegExp[] = [
   /^\/api\/auth(?:\/|$)/, //  Auth.js sign-in/callback/session endpoints
   /^\/_next\//, //            Next.js internals (also excluded via matcher below)
   /^\/favicon/, //            /favicon.ico and friends
+  /^\/fonts\//, //            webfonts — see note below
+  /^\/brand\//, //            logo + hero imagery used by public share pages
 ];
+
+/**
+ * Why /fonts must be public: browsers fetch @font-face files ANONYMOUSLY
+ * (no cookies), even same-origin. Behind default-deny they 302 to sign-in,
+ * the face silently never loads, and every surface falls back to a system
+ * font — which is exactly the "why does the type look heavy?" bug. Fonts and
+ * brand marks carry nothing confidential; the asset bank stays gated.
+ */
 
 /**
  * Old Bynder URL shapes still circulating in client inboxes and on

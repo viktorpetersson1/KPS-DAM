@@ -228,7 +228,10 @@ export default async function CollectionsPage({
               : emptyCopy(params.view, params.q !== undefined)}
           </div>
         ) : (
-          <div className="card-grid">
+          // col-card-grid overrides the global .card-grid tracks with the
+          // measured Bynder tile geometry (224px / 32px) so this surface
+          // matches the asset bank and the collection-detail grid.
+          <div className="card-grid col-card-grid">
             {cards.map((collection) => (
               <div key={collection.id} className="col-card">
                 <Link href={`/collections/${collection.id}`} className="link-card">

@@ -331,6 +331,17 @@ export const assets = pgTable(
     /** Selected EXIF/technical metadata extracted by exiftool. */
     exif: jsonb("exif").$type<Record<string, unknown>>(),
 
+    /* ---- versioning ---- */
+    /**
+     * Version number of the original currently live on this row. The columns
+     * above (original_key/original_filename/mime/bytes/width/height) always
+     * mirror THIS version — `assets` stays the single read path for the app,
+     * and `asset_versions` is the history beside it (one row per version,
+     * including the current one). Starts at 1; "replace file" inserts
+     * version N+1 and bumps this in the same transaction.
+     */
+    currentVersionNo: integer("current_version_no").notNull().default(1),
+
     /* ---- derivative pipeline state (worker-owned) ---- */
     deriveStatus: deriveStatusEnum("derive_status").notNull().default("pending"),
     /** Last pipeline error message; cleared on success. */
@@ -409,6 +420,62 @@ export const assetRenditions = pgTable(
   (t) => [
     /* One rendition per kind per asset; re-runs of the pipeline upsert. */
     uniqueIndex("asset_renditions_asset_kind_uq").on(t.assetId, t.kind),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/*  Asset versions (file history behind the lightbox "Versions" tab)          */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Immutable history of every original ever attached to an asset (Bynder
+ * "Versions" parity). One row per version INCLUDING the live one, so the tab
+ * can render the full list from this table alone and `version_no =
+ * assets.current_version_no` identifies "current".
+ *
+ * Design notes
+ * - `assets` keeps mirroring the current version's storage facts, so nothing
+ *   in the app has to join to render a tile or serve a download. A "replace
+ *   file" is: INSERT the new version row → UPDATE assets (original_key, mime,
+ *   bytes, w/h, original_filename, current_version_no) in one transaction.
+ * - CASCADE on asset_id: unlike download_events (an audit trail that must
+ *   survive), versions are part of the asset itself — if the asset row ever
+ *   really goes, its file history goes with it. Normal lifecycle is
+ *   status = 'archived', which touches nothing here.
+ * - SET NULL on uploaded_by, matching assets.uploaded_by: a departing user
+ *   must not erase file history.
+ * - The S3 originals of superseded versions are retained (each version has its
+ *   own `original_key`); rollback = insert a new version pointing at an older
+ *   key, never a mutate-in-place.
+ */
+export const assetVersions = pgTable(
+  "asset_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    assetId: uuid("asset_id")
+      .notNull()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    /** 1-based, monotonic per asset. Version 1 is the original upload. */
+    versionNo: integer("version_no").notNull(),
+    /** S3 key of THIS version's original in kps-dam-originals. */
+    originalKey: text("original_key").notNull(),
+    /** Filename as uploaded for this version (may differ across versions). */
+    originalFilename: text("original_filename"),
+    bytes: bigint("bytes", { mode: "number" }),
+    mime: text("mime"),
+    width: integer("width"),
+    height: integer("height"),
+    /** Who uploaded this version; null for ETL-migrated / departed users. */
+    uploadedBy: uuid("uploaded_by").references(() => users.id, { onDelete: "set null" }),
+    /** Free-text changelog the uploader types in the replace-file dialog. */
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    /* No two rows may claim the same version number on one asset. */
+    uniqueIndex("asset_versions_asset_version_uq").on(t.assetId, t.versionNo),
+    /* The Versions tab: newest version first for a single asset. */
+    index("asset_versions_asset_version_idx").on(t.assetId, t.versionNo.desc()),
   ],
 );
 
@@ -901,6 +968,7 @@ export const assetsRelations = relations(assets, ({ one, many }) => ({
   }),
   uploader: one(users, { fields: [assets.uploadedBy], references: [users.id] }),
   renditions: many(assetRenditions),
+  versions: many(assetVersions),
   assetTags: many(assetTags),
   collectionAssets: many(collectionAssets),
   downloadEvents: many(downloadEvents),
@@ -908,6 +976,11 @@ export const assetsRelations = relations(assets, ({ one, many }) => ({
 
 export const assetRenditionsRelations = relations(assetRenditions, ({ one }) => ({
   asset: one(assets, { fields: [assetRenditions.assetId], references: [assets.id] }),
+}));
+
+export const assetVersionsRelations = relations(assetVersions, ({ one }) => ({
+  asset: one(assets, { fields: [assetVersions.assetId], references: [assets.id] }),
+  uploader: one(users, { fields: [assetVersions.uploadedBy], references: [users.id] }),
 }));
 
 export const assetTagsRelations = relations(assetTags, ({ one }) => ({

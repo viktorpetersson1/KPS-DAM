@@ -1,8 +1,11 @@
 /**
  * Minimal asset thumb card for zone B2 (collection detail + public share
  * grid). DELIBERATELY duplicated from the asset-bank zone's grid card rather
- * than imported — the task keeps the two zones decoupled; markup mirrors the
- * Bynder grid look (thumb, filename caption 14px, format badge bottom-right).
+ * than imported — the task keeps the two zones decoupled; the GEOMETRY is
+ * shared though: collections.css reproduces the measured Bynder tile
+ * (docs/design-reference/tile-spec.md — 224px card, borderless white on a
+ * two-layer shadow, 8:5 image area that never crops, format badge
+ * bottom-right, 16px/400 caption on a 44px band). Change both files together.
  * Server-component safe; `action` slots a remove button / download link.
  */
 import type { ReactNode } from "react";
@@ -28,7 +31,7 @@ export function AssetThumbCard({ title, filename, thumbUrl, format, action }: As
           // Plain <img>: files come from our own route handlers; the Next
           // image optimizer adds nothing for locally served derivatives.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={thumbUrl} alt={title} loading="lazy" />
+          <img src={thumbUrl} alt={title} loading="lazy" decoding="async" />
         ) : (
           <div className="col-thumb__placeholder" aria-hidden="true" />
         )}

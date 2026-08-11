@@ -1,8 +1,13 @@
 "use client";
 
 /**
- * AssetGrid — thumb-card grid view (Task B1; design-tokens.md: 5 columns at
- * ~1520px, title captions 14px, format badge bottom-right of the thumb).
+ * AssetGrid — thumb-card grid view (Task B1).
+ *
+ * Geometry is the MEASURED Bynder tile (docs/design-reference/tile-spec.md):
+ * borderless white card on a two-layer shadow, 8:5 image area that never
+ * crops, translucent navy format badge bottom-right, 16px/400 caption. All of
+ * that lives in assets.module.css — the markup below only names the parts.
+ *
  * Hrefs are prebuilt from the raw searchParams so opening the lightbox
  * (?mediaId=) preserves every filter in the URL.
  *

@@ -100,9 +100,85 @@
   font-size: 14px;
 }
 
-/* Collection cards — extend the global .link-card with a cover image layer. */
+/* ===========================================================================
+ * Bynder tile geometry — shared by every card surface in this zone
+ * (docs/design-reference/tile-spec.md, measured off the live portal
+ * 2026-08-11). Identical to the asset-bank grid in
+ * components/assets/assets.module.css: same nominal width, same gap, same
+ * 8:5 image area, same shadow, same 44px caption band.
+ *
+ * Deliberately duplicated rather than imported — zone B2 stays decoupled from
+ * the asset-bank CSS module — but the numbers are one spec, so change them
+ * together.
+ * ======================================================================== */
+.col-card-grid,
+.col-asset-grid {
+  --tile: 224px; /* Bynder's measured card width at the default zoom */
+  --tile-gap: 32px;
+  /* Floor as a fraction of --tile: auto-fill on the nominal width itself would
+     leave up to a full dead column at the right of our 1520px container, so
+     the row fills from a floor under it and 1fr stretches the track. Same
+     knob, same 0.9, as the asset grid's "m" step — these surfaces have no
+     zoom control, so "m" is the only step they ever render at. The long
+     rationale (and why the asset grid's big steps use a LOWER floor) lives in
+     assets.module.css; keep the two files in step. */
+  --tile-floor: 0.9;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(calc(var(--tile) * var(--tile-floor)), 1fr)
+  );
+  gap: var(--tile-gap);
+}
+
+/* ---------------------------------------------------------------------------
+ * Collection cards — the global .link-card, re-skinned to the tile spec.
+ * Two-class selectors so they win over globals.css regardless of the order
+ * Next emits the two stylesheets in.
+ * ------------------------------------------------------------------------ */
+.card-grid.col-card-grid {
+  /* the shared tile geometry above already set the tracks; this selector
+     exists only to outrank the global .card-grid (240px / 20px), which is
+     emitted AFTER this file in the merged stylesheet. */
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(calc(var(--tile) * var(--tile-floor)), 1fr)
+  );
+  gap: var(--tile-gap);
+}
+
+.col-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.col-card .link-card {
+  border: none;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: rgba(3, 16, 38, 0.1) 0 1px 4px -1px,
+    rgba(3, 16, 38, 0.06) 0 0 1px 1px;
+  transition: box-shadow 0.15s ease;
+}
+.col-card .link-card:hover {
+  border-color: transparent; /* the global hover paints a navy border */
+  box-shadow: rgba(3, 16, 38, 0.16) 0 4px 12px -2px,
+    rgba(3, 16, 38, 0.08) 0 0 1px 1px;
+}
+
+/* Cover image layer. 8:5 like every other tile; the cover itself stays
+   object-fit: cover — it is a scrim-backed hero with the collection name set
+   over it, and letterboxing would strand that title on empty ground. The
+   never-crop rule is about ASSET previews, which is what the two asset
+   surfaces below use. */
+.col-card .link-card__media,
 .col-card__media {
   position: relative;
+  aspect-ratio: 8 / 5;
+  padding: 12px 16px;
+  border-radius: var(--radius) var(--radius) 0 0;
+  overflow: hidden;
 }
 .col-card__img {
   position: absolute;
@@ -116,69 +192,107 @@
   inset: 0;
   background: linear-gradient(180deg, rgba(20, 28, 44, 0) 40%, rgba(20, 28, 44, 0.6));
 }
+.col-card .link-card__title,
 .col-card__title {
   position: relative;
   z-index: 1;
+  font-size: 19px; /* 24px was set for a 300px card; these are 224px */
+}
+
+/* Caption band, same 12/16 inset + 20px line box as the asset tiles. */
+.col-card .link-card__meta {
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 20px;
+}
+/* The "Published" pill must not out-tall the 20px line box, or this band
+   stops matching the 44px caption band on the other two surfaces. */
+.col-card .link-card__meta .badge {
+  line-height: 16px;
 }
 
 /* ---------------------------------------------------------------------------
  * Asset thumb grid (collection detail + public share page)
  * ------------------------------------------------------------------------ */
-.col-asset-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 20px 18px;
-}
-
 .col-thumb {
   margin: 0;
+  background: var(--white);
+  border: none;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: rgba(3, 16, 38, 0.1) 0 1px 4px -1px,
+    rgba(3, 16, 38, 0.06) 0 0 1px 1px;
+  transition: box-shadow 0.15s ease;
+}
+.col-thumb:hover {
+  box-shadow: rgba(3, 16, 38, 0.16) 0 4px 12px -2px,
+    rgba(3, 16, 38, 0.08) 0 0 1px 1px;
 }
 
 .col-thumb__media {
   position: relative;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 8 / 5;
+  /* Neutral letterbox ground — scale-down bars anything that isn't 8:5, and
+     a pure-white well would hide white-on-white logos. */
   background: var(--ground-soft);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: none;
+  border-radius: var(--radius) var(--radius) 0 0;
   overflow: hidden;
 }
 .col-thumb__media img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  /* NEVER crop (tile-spec.md §Image area) — Bynder shows assets whole. */
+  object-fit: scale-down;
 }
 .col-thumb__placeholder {
   width: 100%;
   height: 100%;
   background: linear-gradient(150deg, #eef1f4 0%, #dde2e9 100%);
 }
-.col-thumb__format {
+
+/* Translucent navy pill, bottom-right of the image (beats .badge globals). */
+.col-thumb__media .col-thumb__format {
   position: absolute;
   right: 8px;
   bottom: 8px;
+  padding: 0 6px;
+  border-radius: var(--radius);
+  background: rgba(3, 16, 38, 0.7);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 20px;
 }
 
+/* 44px caption band: 12 + 20 + 12, 16px inset, 16px/400 navy. */
 .col-thumb__caption {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 2px 0;
-  font-size: 13px;
+  padding: 12px 16px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--navy);
 }
 .col-thumb__name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* 20px so the row keeps the 20px line box (band stays exactly 44px). */
 .col-thumb__remove {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 20px;
+  height: 20px;
   border: none;
   border-radius: 50%;
   background: transparent;
@@ -632,13 +746,9 @@
   text-underline-offset: 3px;
 }
 
-/* ---- Collection card wrapper (adds a per-card action under the tile) ---- */
-.col-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
+/* ---- Collection card wrapper (adds a per-card action under the tile) ----
+   `.col-card` itself is declared with the tile geometry near the top of this
+   file; only its action row lives here. */
 .col-card__action {
   display: flex;
   justify-content: flex-end;

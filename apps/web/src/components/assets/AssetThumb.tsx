@@ -8,6 +8,10 @@
  * there, and the onError swap shows a quiet placeholder instead of a broken
  * image. Plain <img> by design: the thumbs ARE the optimized renditions, so
  * next/image would only re-optimize WebP output we already control.
+ *
+ * Fit is owned by the caller's class (.thumbImg = object-fit: scale-down —
+ * tile-spec.md: Bynder never crops, logos and portraits are letterboxed
+ * whole against the card), so this component stays fit-agnostic.
  */
 
 import { useState } from "react";
@@ -58,6 +62,7 @@ export function AssetThumb({
       src={src}
       alt={alt}
       loading="lazy"
+      decoding="async"
       className={className}
       onError={() => setFailed(true)}
     />

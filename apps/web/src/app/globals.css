@@ -12,49 +12,56 @@
  */
 
 /* ---------------------------------------------------------------------------
- * Webfonts — LICENSE PENDING (PLAN.md Part 7 item 8; task #6 for Viktor).
- * Albra (display serif) + Sofia Pro (UI sans) are commercial typefaces.
- * When the woff2 files land in apps/web/public/fonts/, uncomment these blocks;
- * the font stacks below already reference the family names, so no other
- * change is needed. Until then Georgia / system-ui carry the look.
+ * Webfonts — self-hosted, absolute paths (/public/fonts)
+ *
+ * BRAND faces (Sofia Pro, Albra) are commercial and not yet licensed for web
+ * use. Until they are, two free faces stand in — chosen for shape, not
+ * convenience: DM Sans is a low-contrast geometric sans like Sofia Pro
+ * (double-storey 'a', round bowls); Playfair Display carries the
+ * high-contrast display feel of Albra. Windows' Segoe UI, which we were
+ * silently falling back to, is a HUMANIST sans — that mismatch is exactly why
+ * the UI read heavy and soft.
+ *
+ * When the licences land: drop SofiaPro-*.woff2 / Albra-*.woff2 into
+ * /public/fonts, add their @font-face blocks below, and nothing else changes
+ * — the --sans / --serif stacks already name the brand faces first.
  * ------------------------------------------------------------------------ */
-/*
 @font-face {
-  font-family: "Albra";
-  src: url("/fonts/Albra-Regular.woff2") format("woff2");
+  font-family: "DM Sans";
+  src: url("/fonts/dmsans-400.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Albra";
-  src: url("/fonts/Albra-Medium.woff2") format("woff2");
+  font-family: "DM Sans";
+  src: url("/fonts/dmsans-500.woff2") format("woff2");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Sofia Pro";
-  src: url("/fonts/SofiaPro-Regular.woff2") format("woff2");
+  font-family: "DM Sans";
+  src: url("/fonts/dmsans-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Playfair Display";
+  src: url("/fonts/playfair-400.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Sofia Pro";
-  src: url("/fonts/SofiaPro-Medium.woff2") format("woff2");
+  font-family: "Playfair Display";
+  src: url("/fonts/playfair-500.woff2") format("woff2");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
-@font-face {
-  font-family: "Sofia Pro";
-  src: url("/fonts/SofiaPro-SemiBold.woff2") format("woff2");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-*/
+
 
 /* ---------------------------------------------------------------------------
  * Design tokens
@@ -72,9 +79,10 @@
   --navy-hover: #2c3a54; /* primary button hover */
 
   /* Typography */
-  --serif: "Albra", Georgia, "Times New Roman", serif;
-  --sans: "Sofia Pro", "Sofia Sans", system-ui, -apple-system, "Segoe UI",
-    sans-serif;
+  /* Brand face first, stand-in second (see the @font-face block above). */
+  --serif: "Albra", "Playfair Display", Georgia, "Times New Roman", serif;
+  --sans: "Sofia Pro", "DM Sans", "Sofia Sans", system-ui,
+    -apple-system, "Segoe UI", sans-serif;
 
   /* Shape */
   --radius: 5px;
@@ -106,6 +114,18 @@ body {
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Bare <button>/<input>/<select> otherwise render in the UA font (Arial 13.33px
+   on Windows) — one stray toolbar control was doing exactly that. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
 }
 
 img,
@@ -423,8 +443,8 @@ a {
 
 .nav-link {
   font-family: var(--sans);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 14.5px;
+  font-weight: 400; /* Bynder's nav is regular; 500 read heavy (Viktor) */
   color: var(--muted);
   text-decoration: none;
   padding: 7px 20px;
@@ -441,6 +461,7 @@ a {
 .nav-link--active:hover {
   color: var(--white);
   background: var(--navy);
+  font-weight: 500;
 }
 
 /* Round navy header buttons (upload CTA + user menu) */
