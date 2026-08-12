@@ -13,3 +13,6 @@ test-assets-real/
 !.env.example
 COMMIT_MSG.txt
 .DS_Store
+
+# TS incremental build cache (machine-specific)
+*.tsbuildinfo
