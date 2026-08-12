@@ -45,6 +45,15 @@ import { getIdentity, type Identity } from "@/lib/collections/session";
 
 import "@/components/collections/collections.css";
 
+/** "10 Aug 2026" — matches the date style used in the asset lightbox. */
+function formatCollectionDate(date: Date): string {
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 export const metadata = { title: "Collections — KPS World Brand Portal" };
 
 /** Empty-state copy per bucket — says what the bucket *means*, not "no data". */
@@ -257,6 +266,12 @@ export default async function CollectionsPage({
                       {collection.memberCount > 0 && ` · ${collection.memberCount} shared`}
                     </span>
                     {collection.isPublished && <Badge>Published</Badge>}
+                  </span>
+                  {/* Date added, shown because the toolbar can sort by it —
+                      without it on the card, "Date added" looks like it does
+                      nothing (Viktor, 2026-08-11). */}
+                  <span className="col-card__date">
+                    Added {formatCollectionDate(collection.createdAt)}
                   </span>
                 </Link>
                 {inGroup && group && canManageGroup(identity, group.ownerId) && (

@@ -890,3 +890,13 @@
     max-width: none;
   }
 }
+
+/* Date added on the collection card — the toolbar sorts by it, so it has to
+   be visible or the sort looks inert (Viktor, 2026-08-11). */
+.col-card__date {
+  display: block;
+  padding: 0 16px 14px;
+  margin-top: -6px;
+  font-size: 12px;
+  color: var(--muted);
+}

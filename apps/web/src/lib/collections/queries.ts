@@ -145,8 +145,10 @@ async function listCollectionsInner(
     scope = "all",
     viewerId = null,
     q,
-    sort = "name",
-    dir = "asc",
+    // Defaults MUST match parseCollectionSearchParams (added/desc) — they
+    // disagreed, so any caller that omitted them silently got name/asc.
+    sort = "added",
+    dir = "desc",
     groupId = null,
     sortExplicit = false,
   } = options;
